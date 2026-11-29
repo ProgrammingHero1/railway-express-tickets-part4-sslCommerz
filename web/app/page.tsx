@@ -1,19 +1,19 @@
-import { Button } from "@/components/ui/button"
+import { Hero } from "@/components/site/hero"
+import { Navbar } from "@/components/site/navbar"
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <>
+      <a
+        href="#search"
+        className="sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-blue focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:not-sr-only"
+      >
+        Skip to train search
+      </a>
+      <Navbar />
+      <main id="main-content">
+        <Hero />
+      </main>
+    </>
   )
 }
