@@ -17,18 +17,24 @@ export function UserAvatar({
   name,
   image,
   className,
+  tone = "dark",
 }: {
   name?: string | null
   image?: string | null
   className?: string
+  tone?: "dark" | "light"
 }) {
   const label = initials(name)
+  const light = tone === "light"
 
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-white/25 bg-white/10",
+        "grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border",
+        light
+          ? "border-navy/15 bg-navy/5 text-navy"
+          : "border-white/25 bg-white/10 text-white",
         className
       )}
     >
@@ -38,11 +44,18 @@ export function UserAvatar({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={image} alt="" className="size-full object-cover" />
       ) : label ? (
-        <span className="font-heading text-xs font-semibold tracking-wide text-white">
+        <span
+          className={cn(
+            "font-heading text-xs font-semibold tracking-wide",
+            light ? "text-navy" : "text-white"
+          )}
+        >
           {label}
         </span>
       ) : (
-        <UserRound className="size-4 text-white/70" />
+        <UserRound
+          className={cn("size-4", light ? "text-navy/50" : "text-white/70")}
+        />
       )}
     </span>
   )
