@@ -39,3 +39,13 @@ MVP requirements:
 - Auth configuration is our responsibility
 - Initial Admin provisioning remains deferred under AMB-009
 - Registration field validation remains deferred under AMB-006
+
+## Implementation Notes
+
+These are placements, not new decisions; they keep the configuration at the paths Better Auth documents so the CLI and the provider's examples apply directly.
+
+- The single Better Auth instance lives in `api/src/lib/auth.ts`. Better Auth documents `auth.ts` under the project root, `lib/`, or `utils/`, optionally nested under `src/`; its CLI discovers the instance at those paths. `api/src/lib/` is one of them.
+- `lib/auth.ts` holds configuration and adapter wiring only. Identity business logic stays in `modules/identity` (MOD-001), so MOD-001 rules and the server-side role enforcement in ADR-0003 are unchanged.
+- The MongoDB client is the API's shared client from `src/config/db.ts`, matching the documented `import { client } from "@/db"` pattern; no second client is created for auth.
+- The handler is mounted at `/api/auth/{*any}` (Express 5 syntax) before `express.json()`, so Better Auth reads the raw request body.
+- The web app only holds `web/lib/auth-client.ts`; it never holds a second auth instance or role logic.

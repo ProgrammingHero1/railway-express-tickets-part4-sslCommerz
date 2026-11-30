@@ -36,3 +36,12 @@ Use preview deployments per PR and production deployment from `main`. Use Atlas 
 - Two deployment pipelines
 - More environment variables and integration testing
 - Database remains the critical scaling point
+
+## Implementation Notes
+
+- Each Vercel project sets its Root Directory to `web/` or `api/`; the repository root is not a deploy target.
+- The API project is a zero-config Express app. Vercel detects `api/src/server.ts` as the entry and serves the exported app, including the `app.listen` form the Vercel Express guide documents.
+- `api` builds with `tsc -p tsconfig.build.json` into `dist/`, and `npm start` runs `dist/server.js`. The build config only overrides `noEmit`/`outDir`; `.ts` import specifiers are rewritten to `.js` by `rewriteRelativeImportExtensions`.
+- Required API environment variables: `DB_USER`, `DB_PASS`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_TRUSTED_ORIGINS`. The web project needs `API_URL` pointing at the API deployment.
+- Because the web app rewrites `/api/*` to the API, `BETTER_AUTH_URL` is the web origin and auth cookies stay same-origin. Changing that requires CORS with credentials on the API instead.
+- Atlas must allow Vercel egress; the MVP allowlist is `0.0.0.0/0`.
