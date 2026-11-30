@@ -1,7 +1,14 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { AlertCircle, CheckCircle2, Loader2, RotateCcw } from "lucide-react"
+import Link from "next/link"
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  RotateCcw,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -462,6 +469,14 @@ export function TrainForm() {
                 </dd>
               </div>
             </dl>
+
+            <Link
+              href="/dashboard/trains"
+              className="inline-flex h-9 items-center gap-2 border border-navy/25 bg-white px-3 text-sm font-medium text-navy transition-colors hover:border-navy/45 hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+            >
+              View all trains
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       ) : null}
