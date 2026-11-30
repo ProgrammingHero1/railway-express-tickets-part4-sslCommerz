@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
-import { DashboardComingSoon } from "@/components/dashboard/coming-soon"
+import { DashboardPageHeader } from "@/components/dashboard/page-header"
+import { TrainForm } from "@/components/dashboard/train-form"
 
 export const metadata: Metadata = {
   title: "Trains",
@@ -8,15 +9,16 @@ export const metadata: Metadata = {
 
 export default function TrainsPage() {
   return (
-    <DashboardComingSoon
-      kicker="Operations"
-      title="Trains"
-      description="Create trains and keep schedules and fares up to date. Capacity is fixed at 100 and never editable."
-      points={[
-        "Create a train with name, number, origin, destination, times, and fare.",
-        "Update schedule fields and fare only.",
-        "Capacity stays at 100; confirmed counts are managed by bookings.",
-      ]}
-    />
+    <div className="mx-auto max-w-6xl">
+      <DashboardPageHeader
+        kicker="Operations"
+        title="Trains"
+        description="Create a train with its route, schedule, and fare. Capacity is fixed at 100 and managed by the server."
+      />
+
+      <div className="mt-8 max-w-3xl">
+        <TrainForm />
+      </div>
+    </div>
   )
 }
