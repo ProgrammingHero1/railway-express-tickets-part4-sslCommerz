@@ -12,6 +12,11 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  AuthField,
+  authInputClasses,
+  authInputErrorClasses,
+} from "@/components/auth/field"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
@@ -20,44 +25,6 @@ type FieldErrors = {
   email?: string
   password?: string
   confirmPassword?: string
-}
-
-const inputClasses =
-  "mt-2 h-12 w-full border border-navy/20 bg-cloud px-3.5 text-base text-navy outline-none transition-colors placeholder:text-navy/65 focus:border-blue focus:bg-white focus:ring-2 focus:ring-blue/15"
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string
-  label: string
-  hint?: string
-  error?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-medium text-navy">
-          {label}
-        </label>
-        {hint ? (
-          <span id={`${id}-hint`} className="text-xs text-navy/65">
-            {hint}
-          </span>
-        ) : null}
-      </div>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-xs text-red-700">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  )
 }
 
 function signUpErrorMessage(code: string | undefined, fallback: string) {
@@ -202,7 +169,7 @@ export function SignUpForm() {
           </div>
         ) : null}
 
-        <Field id="name" label="Full name" error={fieldErrors.name}>
+        <AuthField id="name" label="Full name" error={fieldErrors.name}>
           <input
             id="name"
             name="name"
@@ -213,14 +180,13 @@ export function SignUpForm() {
             aria-invalid={Boolean(fieldErrors.name)}
             aria-describedby={fieldErrors.name ? "name-error" : undefined}
             className={cn(
-              inputClasses,
-              fieldErrors.name &&
-                "border-red-400 focus:border-red-500 focus:ring-red-500/10"
+              authInputClasses,
+              fieldErrors.name && authInputErrorClasses
             )}
           />
-        </Field>
+        </AuthField>
 
-        <Field id="email" label="Email address" error={fieldErrors.email}>
+        <AuthField id="email" label="Email address" error={fieldErrors.email}>
           <input
             id="email"
             name="email"
@@ -232,15 +198,14 @@ export function SignUpForm() {
             aria-invalid={Boolean(fieldErrors.email)}
             aria-describedby={fieldErrors.email ? "email-error" : undefined}
             className={cn(
-              inputClasses,
-              fieldErrors.email &&
-                "border-red-400 focus:border-red-500 focus:ring-red-500/10"
+              authInputClasses,
+              fieldErrors.email && authInputErrorClasses
             )}
           />
-        </Field>
+        </AuthField>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field
+          <AuthField
             id="password"
             label="Password"
             hint="8 characters or more"
@@ -260,10 +225,9 @@ export function SignUpForm() {
                   fieldErrors.password ? "password-error" : "password-hint"
                 }
                 className={cn(
-                  inputClasses,
+                  authInputClasses,
                   "pr-11",
-                  fieldErrors.password &&
-                    "border-red-400 focus:border-red-500 focus:ring-red-500/10"
+                  fieldErrors.password && authInputErrorClasses
                 )}
               />
               <button
@@ -280,9 +244,9 @@ export function SignUpForm() {
                 )}
               </button>
             </div>
-          </Field>
+          </AuthField>
 
-          <Field
+          <AuthField
             id="confirmPassword"
             label="Confirm password"
             error={fieldErrors.confirmPassword}
@@ -302,12 +266,11 @@ export function SignUpForm() {
                   : undefined
               }
               className={cn(
-                inputClasses,
-                fieldErrors.confirmPassword &&
-                  "border-red-400 focus:border-red-500 focus:ring-red-500/10"
+                authInputClasses,
+                fieldErrors.confirmPassword && authInputErrorClasses
               )}
             />
-          </Field>
+          </AuthField>
         </div>
 
         <Button

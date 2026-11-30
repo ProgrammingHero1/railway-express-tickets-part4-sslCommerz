@@ -4,10 +4,18 @@ import { ArrowLeft, TrainFront } from "lucide-react"
 type AuthShellProps = {
   title: string
   description: string
+  aside?: React.ReactNode
+  note?: React.ReactNode
   children: React.ReactNode
 }
 
-export function AuthShell({ title, description, children }: AuthShellProps) {
+export function AuthShell({
+  title,
+  description,
+  aside,
+  note,
+  children,
+}: AuthShellProps) {
   return (
     <main className="relative min-h-svh overflow-hidden bg-navy text-white">
       <div
@@ -87,41 +95,7 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
                 </p>
               </div>
 
-              <div className="mt-9 hidden border-t border-navy/15 pt-5 sm:block">
-                <p className="text-xs text-navy/65">What changes with an account</p>
-                <div className="mt-4 flex items-center gap-3">
-                  <div className="shrink-0">
-                    <p className="font-heading text-sm font-semibold text-navy/65">
-                      Guest
-                    </p>
-                    <p className="mt-0.5 text-xs text-navy/65">Search only</p>
-                  </div>
-                  <div aria-hidden="true" className="relative h-px flex-1 bg-navy/20">
-                    <span className="absolute top-1/2 left-0 size-2 -translate-y-1/2 rounded-full border border-navy/25 bg-cream" />
-                    <TrainFront className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 bg-cream px-0.5 text-blue" />
-                    <span className="absolute top-1/2 right-0 size-2.5 -translate-y-1/2 rounded-full bg-lime" />
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-heading text-sm font-semibold">Passenger</p>
-                    <p className="mt-0.5 text-xs text-navy/65">Book seats</p>
-                  </div>
-                </div>
-
-                <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-navy/15 pt-5">
-                  <div>
-                    <dt className="text-xs text-navy/65">Role</dt>
-                    <dd className="mt-1 text-sm font-medium">Passenger</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-navy/65">Fares</dt>
-                    <dd className="mt-1 text-sm font-medium">BDT</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-navy/65">Times</dt>
-                    <dd className="mt-1 text-sm font-medium">Bangladesh</dd>
-                  </div>
-                </dl>
-              </div>
+              {aside ?? <DefaultAside />}
             </section>
 
             <section className="border-t border-dashed border-navy/25 px-6 py-8 text-navy sm:px-10 sm:py-10 lg:border-t-0 lg:border-l lg:border-dashed lg:py-12">
@@ -131,10 +105,54 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
         </div>
 
         <p className="mt-5 text-center text-xs text-white/60">
-          Staff roles are assigned by an administrator. Signing up always creates
-          a passenger account.
+          {note ?? (
+            <>
+              Staff roles are assigned by an administrator. Signing up always
+              creates a passenger account.
+            </>
+          )}
         </p>
       </div>
     </main>
+  )
+}
+
+function DefaultAside() {
+  return (
+    <div className="mt-9 hidden border-t border-navy/15 pt-5 sm:block">
+      <p className="text-xs text-navy/65">What changes with an account</p>
+      <div className="mt-4 flex items-center gap-3">
+        <div className="shrink-0">
+          <p className="font-heading text-sm font-semibold text-navy/65">
+            Guest
+          </p>
+          <p className="mt-0.5 text-xs text-navy/65">Search only</p>
+        </div>
+        <div aria-hidden="true" className="relative h-px flex-1 bg-navy/20">
+          <span className="absolute top-1/2 left-0 size-2 -translate-y-1/2 rounded-full border border-navy/25 bg-cream" />
+          <TrainFront className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 bg-cream px-0.5 text-blue" />
+          <span className="absolute top-1/2 right-0 size-2.5 -translate-y-1/2 rounded-full bg-lime" />
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="font-heading text-sm font-semibold">Passenger</p>
+          <p className="mt-0.5 text-xs text-navy/65">Book seats</p>
+        </div>
+      </div>
+
+      <dl className="mt-7 grid grid-cols-3 gap-4 border-t border-navy/15 pt-5">
+        <div>
+          <dt className="text-xs text-navy/65">Role</dt>
+          <dd className="mt-1 text-sm font-medium">Passenger</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-navy/65">Fares</dt>
+          <dd className="mt-1 text-sm font-medium">BDT</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-navy/65">Times</dt>
+          <dd className="mt-1 text-sm font-medium">Bangladesh</dd>
+        </div>
+      </dl>
+    </div>
   )
 }
