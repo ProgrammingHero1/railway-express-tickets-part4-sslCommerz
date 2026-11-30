@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
+import { requireRole } from "@/lib/session"
 
 export const metadata: Metadata = {
   title: {
@@ -10,13 +11,13 @@ export const metadata: Metadata = {
   description: "Staff dashboard for Railway Express.",
 }
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // TODO(UC-014): resolve the session and role on the server before rendering
-  // this shell, and redirect anyone without a staff role. The dashboard is
-  // intentionally open while the pages are being built.
-  return <DashboardShell>{children}</DashboardShell>
+  // UC-014: the staff console is for Operator and Admin accounts only.
+  const user = await requireRole(["OPERATOR", "ADMIN"])
+
+  return <DashboardShell user={user}>{children}</DashboardShell>
 }

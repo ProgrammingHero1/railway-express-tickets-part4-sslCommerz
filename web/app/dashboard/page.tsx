@@ -2,11 +2,21 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowUpRight, ShieldAlert, Ticket, TrainFront, Users } from "lucide-react"
 
+import { getServerSession } from "@/lib/session"
+import type { Role } from "@/lib/users"
+
 export const metadata: Metadata = {
   title: "Overview",
 }
 
-const cards = [
+const cards: {
+  href: string
+  title: string
+  description: string
+  status: string
+  icon: typeof Ticket
+  roles: Role[]
+}[] = [
   {
     href: "/dashboard/bookings",
     title: "Bookings",
@@ -14,6 +24,7 @@ const cards = [
       "Browse every booking in the system. Staff can review booking data without changing it.",
     status: "Page coming later",
     icon: Ticket,
+    roles: ["OPERATOR", "ADMIN"],
   },
   {
     href: "/dashboard/trains",
@@ -22,6 +33,7 @@ const cards = [
       "Create trains and update schedules and fares. Capacity stays fixed at 100.",
     status: "Page coming later",
     icon: TrainFront,
+    roles: ["OPERATOR", "ADMIN"],
   },
   {
     href: "/dashboard/users",
@@ -30,10 +42,16 @@ const cards = [
       "Review accounts and switch a user between Passenger, Operator, and Admin.",
     status: "Available now",
     icon: Users,
+    roles: ["ADMIN"],
   },
 ]
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const user = await getServerSession()
+  const visibleCards = cards.filter((card) =>
+    user ? card.roles.includes(user.role) : false
+  )
+
   return (
     <div className="mx-auto max-w-6xl">
       <div className="max-w-2xl">
@@ -45,12 +63,12 @@ export default function DashboardPage() {
         </h1>
         <p className="mt-3 text-sm leading-6 text-navy/65">
           Manage the railway from one place. Each area is being filled in one at
-          a time, and role-based access will be enforced before launch.
+          a time, and you only see the areas your role can open.
         </p>
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {cards.map((card) => {
+        {visibleCards.map((card) => {
           const Icon = card.icon
 
           return (
@@ -82,13 +100,13 @@ export default function DashboardPage() {
         })}
       </div>
 
-      <div className="mt-8 flex items-start gap-3 border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <div className="mt-8 flex items-start gap-3 border border-navy/15 bg-cream/60 p-4 text-sm text-navy/80">
         <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div>
-          <p className="font-semibold">Dashboard protection is not enabled yet.</p>
-          <p className="mt-1 text-amber-900/80">
-            Every role can open these pages while the staff areas are being
-            built. Server-side role checks will be added before launch.
+          <p className="font-semibold">Staff access is controlled by role.</p>
+          <p className="mt-1 text-navy/70">
+            Operators can open Bookings and Trains. Users &amp; roles is limited
+            to Admins. Passenger accounts cannot open the staff console.
           </p>
         </div>
       </div>

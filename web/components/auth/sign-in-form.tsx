@@ -19,6 +19,7 @@ import {
   authInputErrorClasses,
 } from "@/components/auth/field"
 import { authClient } from "@/lib/auth-client"
+import { isStaffRole } from "@/lib/users"
 import { cn } from "@/lib/utils"
 
 type FieldErrors = {
@@ -87,7 +88,7 @@ export function SignInForm() {
     setPending(true)
     try {
       // Role is never sent: the API reads it from the account record.
-      const { error } = await authClient.signIn.email({ email, password })
+      const { data, error } = await authClient.signIn.email({ email, password })
 
       if (error) {
         setFormError(signInErrorMessage(error))
@@ -95,9 +96,10 @@ export function SignInForm() {
         return
       }
 
-      // Staff areas (/operator, /admin) are not built yet, so every role lands
-      // on the home page. Role routing is added with those surfaces.
-      router.replace("/")
+      // UC-002: staff continue into the staff console; passengers stay in the
+      // public booking flow until their own area exists.
+      const role = (data?.user as { role?: unknown } | undefined)?.role
+      router.replace(isStaffRole(role) ? "/dashboard" : "/")
       router.refresh()
     } catch {
       setFormError("We could not sign you in right now. Please try again.")

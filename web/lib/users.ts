@@ -10,6 +10,13 @@ export type AdminUser = {
   image: string | null
 }
 
+export type SessionUser = {
+  name: string
+  email: string
+  role: Role
+  image: string | null
+}
+
 export const ROLE_LABELS: Record<Role, string> = {
   PASSENGER: "Passenger",
   OPERATOR: "Operator",
@@ -20,6 +27,10 @@ export function isRole(value: unknown): value is Role {
   return (
     typeof value === "string" && (ROLES as readonly string[]).includes(value)
   )
+}
+
+export function isStaffRole(value: unknown): value is "OPERATOR" | "ADMIN" {
+  return value === "OPERATOR" || value === "ADMIN"
 }
 
 export function normalizeUser(value: unknown): AdminUser | null {

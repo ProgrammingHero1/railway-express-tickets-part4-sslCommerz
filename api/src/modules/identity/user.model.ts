@@ -1,9 +1,8 @@
 import { ObjectId } from "mongodb";
 import { db } from "../../config/db.ts";
+import { ROLES, isRole, type Role } from "../../lib/roles.ts";
 
-export const ROLES = ["PASSENGER", "OPERATOR", "ADMIN"] as const;
-
-export type Role = (typeof ROLES)[number];
+export { ROLES, isRole, type Role };
 
 // Subset of the Better Auth `user` collection this module reads and writes.
 export interface UserDocument {

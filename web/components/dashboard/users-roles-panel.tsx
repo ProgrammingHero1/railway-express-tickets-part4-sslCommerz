@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
+import { useRouter } from "next/navigation"
 import {
   AlertCircle,
   CheckCircle2,
@@ -10,7 +11,6 @@ import {
 } from "lucide-react"
 
 import { UserAvatar } from "@/components/site/user-avatar"
-import { authClient } from "@/lib/auth-client"
 import {
   isRole,
   normalizeUser,
@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils"
 
 const ROLE_BADGE_CLASSES: Record<Role, string> = {
   PASSENGER: "border-navy/20 bg-white text-navy/70",
-  OPERATOR: "border-blue/30 bg-blue/10 text-blue",
+  OPERATOR: "border-blue/40 bg-blue/10 text-navy",
   ADMIN: "border-lime/60 bg-lime/25 text-navy",
 }
 
@@ -46,11 +46,13 @@ function errorMessage(body: unknown, fallback: string) {
 export function UsersRolesPanel({
   initialUsers,
   initialError,
+  currentUserEmail,
 }: {
   initialUsers: AdminUser[]
   initialError: string | null
+  currentUserEmail: string | null
 }) {
-  const { data: session } = authClient.useSession()
+  const router = useRouter()
   const [users, setUsers] = useState<AdminUser[]>(initialUsers)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(initialError)
@@ -96,6 +98,12 @@ export function UsersRolesPanel({
       current.map((row) => (row.id === user.id ? user : row))
     )
     setNotice(`${user.name}'s role is now ${ROLE_LABELS[user.role]}.`)
+
+    // A change to the signed-in Admin's own role invalidates this console's
+    // nav and guards, so re-render the server layout with the new role.
+    if (currentUserEmail && user.email === currentUserEmail) {
+      router.refresh()
+    }
   }
 
   return (
@@ -196,7 +204,7 @@ export function UsersRolesPanel({
                 <UserRoleRow
                   key={`${user.id}:${user.role}`}
                   user={user}
-                  isCurrentUser={session?.user?.email === user.email}
+                  isCurrentUser={user.email === currentUserEmail}
                   onSaved={handleSaved}
                 />
               ))
@@ -205,14 +213,13 @@ export function UsersRolesPanel({
         </table>
       </div>
 
-      <div className="mt-6 flex items-start gap-3 border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <div className="mt-6 flex items-start gap-3 border border-navy/15 bg-cream/60 p-4 text-sm text-navy/80">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div>
-          <p className="font-semibold">Temporary access</p>
-          <p className="mt-1 text-amber-900/80">
-            This page and its API are open to every role until admin-only
-            protection is enabled. Role changes are still validated on the
-            server.
+          <p className="font-semibold">Admin-only area</p>
+          <p className="mt-1 text-navy/70">
+            Operators and passengers cannot open this page or call its API. The
+            role on the signed-in account is checked on the server.
           </p>
         </div>
       </div>

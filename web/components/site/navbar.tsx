@@ -7,6 +7,7 @@ import { LayoutDashboard, LogOut, Menu, TrainFront, X } from "lucide-react"
 
 import { UserAvatar } from "@/components/site/user-avatar"
 import { authClient } from "@/lib/auth-client"
+import { isStaffRole } from "@/lib/users"
 
 const links = [
   { href: "/#search", label: "Find trains" },
@@ -25,6 +26,8 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const user = session?.user
+  const role = (user as { role?: unknown } | undefined)?.role
+  const canUseDashboard = Boolean(user && isStaffRole(role))
 
   useEffect(() => {
     if (!menuOpen) {
@@ -96,12 +99,14 @@ export function Navbar() {
             />
           ) : user ? (
             <div className="flex items-center gap-4 border-l border-white/15 pl-6">
-              {/* Staff dashboards (/operator, /admin) will branch from here once
-                  those areas exist. Every role uses /dashboard for now. */}
-              <Link href="/dashboard" className={actionLinkClasses}>
-                <LayoutDashboard className="size-4" aria-hidden="true" />
-                Dashboard
-              </Link>
+              {/* UC-002: staff land in the staff console; passengers keep the
+                  public booking flow and never see a dead dashboard link. */}
+              {canUseDashboard ? (
+                <Link href="/dashboard" className={actionLinkClasses}>
+                  <LayoutDashboard className="size-4" aria-hidden="true" />
+                  Dashboard
+                </Link>
+              ) : null}
               <span className="flex items-center gap-2.5">
                 <UserAvatar name={user.name} image={user.image} />
                 <span className="hidden max-w-36 truncate text-sm font-medium lg:block">
@@ -129,20 +134,31 @@ export function Navbar() {
           )}
         </nav>
 
-        <button
-          type="button"
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-navigation"
-          onClick={() => setMenuOpen((open) => !open)}
-          className="grid size-10 shrink-0 place-items-center border border-white/25 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime md:hidden"
-        >
-          {menuOpen ? (
-            <X className="size-5" aria-hidden="true" />
-          ) : (
-            <Menu className="size-5" aria-hidden="true" />
-          )}
-        </button>
+        <div className="flex shrink-0 items-center gap-2 md:hidden">
+          {canUseDashboard ? (
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2 border border-white/25 px-3 py-2 text-sm font-medium text-white/85 transition-colors hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              <LayoutDashboard className="size-4" aria-hidden="true" />
+              Dashboard
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="grid size-10 shrink-0 place-items-center border border-white/25 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+          >
+            {menuOpen ? (
+              <X className="size-5" aria-hidden="true" />
+            ) : (
+              <Menu className="size-5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       <nav
@@ -183,20 +199,11 @@ export function Navbar() {
               </div>
             </div>
 
-            <Link
-              href="/dashboard"
-              onClick={() => setMenuOpen(false)}
-              className="mt-4 flex items-center gap-2 border border-white/10 px-3 py-2.5 text-sm font-medium text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-            >
-              <LayoutDashboard className="size-4" aria-hidden="true" />
-              Dashboard
-            </Link>
-
             <button
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className={`mt-2 w-full justify-center ${signOutClasses}`}
+              className={`mt-4 w-full justify-center ${signOutClasses}`}
             >
               <LogOut className="size-4" aria-hidden="true" />
               {signingOut ? "Signing out..." : "Sign out"}

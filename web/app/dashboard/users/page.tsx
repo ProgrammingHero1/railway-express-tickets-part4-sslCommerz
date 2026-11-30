@@ -2,27 +2,22 @@ import type { Metadata } from "next"
 
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { UsersRolesPanel } from "@/components/dashboard/users-roles-panel"
+import { fetchApi, requireRole } from "@/lib/session"
 import { normalizeUser, type AdminUser } from "@/lib/users"
 
 export const metadata: Metadata = {
   title: "Users & roles",
 }
 
-// Account data is never static: fetch it per request while the dashboard is
-// open to every role.
+// Account data is never static: fetch it per request with the admin session.
 export const dynamic = "force-dynamic"
-
-const apiUrl = process.env.API_URL ?? "http://localhost:5000"
 
 async function loadUsers(): Promise<{
   users: AdminUser[]
   error: string | null
 }> {
   try {
-    const response = await fetch(`${apiUrl}/api/v1/admin/users`, {
-      headers: { accept: "application/json" },
-      cache: "no-store",
-    })
+    const response = await fetchApi("/api/v1/admin/users")
 
     if (!response.ok) {
       return {
@@ -49,6 +44,8 @@ async function loadUsers(): Promise<{
 }
 
 export default async function UsersPage() {
+  // UC-013: only an Admin may open this page by URL.
+  const user = await requireRole(["ADMIN"], "/dashboard")
   const { users, error } = await loadUsers()
 
   return (
@@ -58,7 +55,11 @@ export default async function UsersPage() {
         title="Users & roles"
         description="Every Railway Express account appears here. Change a user between Passenger, Operator, and Admin; the server validates the role and saves it to the account."
       />
-      <UsersRolesPanel initialUsers={users} initialError={error} />
+      <UsersRolesPanel
+        initialUsers={users}
+        initialError={error}
+        currentUserEmail={user.email}
+      />
     </div>
   )
 }

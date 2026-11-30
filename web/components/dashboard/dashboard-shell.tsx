@@ -16,44 +16,58 @@ import {
 import { UserAvatar } from "@/components/site/user-avatar"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import { ROLE_LABELS, type Role, type SessionUser } from "@/lib/users"
 
-const sections = [
+// Every dashboard link lists the roles that may see it.
+const sections: {
+  label: string
+  items: {
+    href: string
+    label: string
+    icon: typeof LayoutDashboard
+    roles: Role[]
+  }[]
+}[] = [
   {
     label: "Workspace",
-    items: [{ href: "/dashboard", label: "Overview", icon: LayoutDashboard }],
+    items: [
+      {
+        href: "/dashboard",
+        label: "Overview",
+        icon: LayoutDashboard,
+        roles: ["OPERATOR", "ADMIN"],
+      },
+    ],
   },
   {
     label: "Operations",
     items: [
-      { href: "/dashboard/bookings", label: "Bookings", icon: Ticket },
-      { href: "/dashboard/trains", label: "Trains", icon: TrainFront },
+      {
+        href: "/dashboard/bookings",
+        label: "Bookings",
+        icon: Ticket,
+        roles: ["OPERATOR", "ADMIN"],
+      },
+      {
+        href: "/dashboard/trains",
+        label: "Trains",
+        icon: TrainFront,
+        roles: ["OPERATOR", "ADMIN"],
+      },
     ],
   },
   {
     label: "Administration",
-    items: [{ href: "/dashboard/users", label: "Users & roles", icon: Users }],
+    items: [
+      {
+        href: "/dashboard/users",
+        label: "Users & roles",
+        icon: Users,
+        roles: ["ADMIN"],
+      },
+    ],
   },
 ]
-
-type SessionUser = {
-  name?: string | null
-  email?: string | null
-  image?: string | null
-  role?: string
-}
-
-function roleLabel(role: string | undefined) {
-  switch (role) {
-    case "PASSENGER":
-      return "Passenger"
-    case "OPERATOR":
-      return "Operator"
-    case "ADMIN":
-      return "Admin"
-    default:
-      return "Account"
-  }
-}
 
 function isActive(pathname: string, href: string) {
   return href === "/dashboard"
@@ -61,13 +75,25 @@ function isActive(pathname: string, href: string) {
     : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  children,
+  user,
+}: {
+  children: React.ReactNode
+  user: SessionUser
+}) {
   const pathname = usePathname()
   const router = useRouter()
-  const { data: session, isPending } = authClient.useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
-  const user = session?.user as SessionUser | undefined
+
+  // Each link is shown only to the roles listed on it.
+  const visibleSections = sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => item.roles.includes(user.role)),
+    }))
+    .filter((section) => section.items.length > 0)
 
   useEffect(() => {
     if (!menuOpen) {
@@ -157,7 +183,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           aria-label="Dashboard"
           className="flex-1 overflow-y-auto px-3 py-6"
         >
-          {sections.map((section) => (
+          {visibleSections.map((section) => (
             <div key={section.label} className="mb-6 last:mb-0">
               <p className="px-3 text-[0.65rem] font-semibold tracking-[0.18em] text-white/60 uppercase">
                 {section.label}
@@ -192,56 +218,32 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="shrink-0 border-t border-white/10 p-4">
-          {isPending ? (
-            <div
-              aria-hidden="true"
-              className="h-10 w-full animate-pulse rounded-[2px] bg-white/10"
+          <div className="flex items-center gap-3">
+            <UserAvatar
+              name={user.name}
+              image={user.image}
+              className="size-10"
             />
-          ) : user ? (
-            <>
-              <div className="flex items-center gap-3">
-                <UserAvatar
-                  name={user.name}
-                  image={user.image}
-                  className="size-10"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{user.name}</p>
-                  <p className="truncate text-xs text-white/65">
-                    {user.email}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="border border-lime/40 bg-lime/10 px-2 py-1 text-[0.65rem] font-semibold tracking-[0.12em] text-lime uppercase">
-                  {roleLabel(user.role)}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  disabled={signingOut}
-                  className="flex items-center gap-1.5 border border-white/25 px-2.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <LogOut className="size-3.5" aria-hidden="true" />
-                  {signingOut ? "Signing out..." : "Sign out"}
-                </button>
-              </div>
-            </>
-          ) : (
-            <div>
-              <p className="text-sm font-medium text-white/80">Not signed in</p>
-              <p className="mt-1 text-xs text-white/65">
-                Sign in to act on this console.
-              </p>
-              <Link
-                href="/sign-in"
-                className="mt-3 flex items-center justify-center border border-lime bg-lime px-3 py-2 text-sm font-semibold text-navy transition-colors hover:bg-lime/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-              >
-                Sign in
-              </Link>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{user.name}</p>
+              <p className="truncate text-xs text-white/65">{user.email}</p>
             </div>
-          )}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span className="border border-lime/40 bg-lime/10 px-2 py-1 text-[0.65rem] font-semibold tracking-[0.12em] text-lime uppercase">
+              {ROLE_LABELS[user.role]}
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="flex items-center gap-1.5 border border-white/25 px-2.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogOut className="size-3.5" aria-hidden="true" />
+              {signingOut ? "Signing out..." : "Sign out"}
+            </button>
+          </div>
         </div>
       </aside>
 
