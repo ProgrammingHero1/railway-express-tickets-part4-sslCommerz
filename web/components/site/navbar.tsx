@@ -2,15 +2,29 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Menu, TrainFront, X } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { LayoutDashboard, LogOut, Menu, TrainFront, X } from "lucide-react"
+
+import { UserAvatar } from "@/components/site/user-avatar"
+import { authClient } from "@/lib/auth-client"
 
 const links = [
-  { href: "#search", label: "Find trains" },
-  { href: "#route-preview", label: "Your route" },
+  { href: "/#search", label: "Find trains" },
+  { href: "/#route-preview", label: "Your route" },
 ]
 
+const actionLinkClasses =
+  "flex items-center gap-2 text-sm font-medium text-white/75 transition-colors hover:text-white focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+
+const signOutClasses =
+  "flex items-center gap-2 border border-white/25 px-3 py-2 text-sm font-medium text-white/80 transition-colors hover:border-white/50 hover:text-white focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:cursor-not-allowed disabled:opacity-60"
+
 export function Navbar() {
+  const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const user = session?.user
 
   useEffect(() => {
     if (!menuOpen) {
@@ -26,6 +40,22 @@ export function Navbar() {
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [menuOpen])
+
+  async function handleSignOut() {
+    if (signingOut) {
+      return
+    }
+
+    setSigningOut(true)
+    try {
+      await authClient.signOut()
+      setMenuOpen(false)
+      router.replace("/")
+      router.refresh()
+    } catch {
+      setSigningOut(false)
+    }
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-navy text-white">
@@ -52,23 +82,51 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
           {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm font-medium text-white/75 transition-colors hover:text-white focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
-            >
+            <Link key={link.href} href={link.href} className={actionLinkClasses}>
               {link.label}
             </Link>
           ))}
-          <Link
-            href="/sign-in"
-            prefetch={false}
-            className="border border-blue bg-blue px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
-          >
-            Sign in
-          </Link>
+
+          {isPending ? (
+            <span
+              aria-hidden="true"
+              className="h-9 w-32 animate-pulse rounded-[2px] bg-white/10"
+            />
+          ) : user ? (
+            <div className="flex items-center gap-4 border-l border-white/15 pl-6">
+              {/* Staff dashboards (/operator, /admin) will branch from here once
+                  those areas exist. Every role uses /dashboard for now. */}
+              <Link href="/dashboard" className={actionLinkClasses}>
+                <LayoutDashboard className="size-4" aria-hidden="true" />
+                Dashboard
+              </Link>
+              <span className="flex items-center gap-2.5">
+                <UserAvatar name={user.name} image={user.image} />
+                <span className="hidden max-w-36 truncate text-sm font-medium lg:block">
+                  {user.name}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className={signOutClasses}
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+                {signingOut ? "Signing out..." : "Sign out"}
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/sign-in"
+              prefetch={false}
+              className="border border-blue bg-blue px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+            >
+              Sign in
+            </Link>
+          )}
         </nav>
 
         <button
@@ -103,14 +161,57 @@ export function Navbar() {
             {link.label}
           </Link>
         ))}
-        <Link
-          href="/sign-in"
-          prefetch={false}
-          onClick={() => setMenuOpen(false)}
-          className="mt-4 inline-block border border-blue bg-blue px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-        >
-          Sign in
-        </Link>
+
+        {isPending ? (
+          <span
+            aria-hidden="true"
+            className="mt-4 block h-10 w-full animate-pulse rounded-[2px] bg-white/10"
+          />
+        ) : user ? (
+          <div className="mt-4 border-t border-white/10 pt-4">
+            <div className="flex items-center gap-3">
+              <UserAvatar
+                name={user.name}
+                image={user.image}
+                className="size-10"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-white">
+                  {user.name}
+                </p>
+                <p className="truncate text-xs text-white/60">{user.email}</p>
+              </div>
+            </div>
+
+            <Link
+              href="/dashboard"
+              onClick={() => setMenuOpen(false)}
+              className="mt-4 flex items-center gap-2 border border-white/10 px-3 py-2.5 text-sm font-medium text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              <LayoutDashboard className="size-4" aria-hidden="true" />
+              Dashboard
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className={`mt-2 w-full justify-center ${signOutClasses}`}
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              {signingOut ? "Signing out..." : "Sign out"}
+            </button>
+          </div>
+        ) : (
+          <Link
+            href="/sign-in"
+            prefetch={false}
+            onClick={() => setMenuOpen(false)}
+            className="mt-4 inline-block border border-blue bg-blue px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+          >
+            Sign in
+          </Link>
+        )}
       </nav>
     </header>
   )
