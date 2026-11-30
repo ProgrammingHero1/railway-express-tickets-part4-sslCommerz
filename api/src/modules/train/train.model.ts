@@ -1,4 +1,3 @@
-import { ObjectId } from "mongodb";
 import { db } from "../../config/db.ts";
 
 export interface Train {
@@ -16,8 +15,22 @@ export interface Train {
   };
   capacity: 100;
   confirmedCount: number;
+  /** User id of the Operator or Admin who created the train. */
+  createdBy: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export const trainCollection = db.collection<Train>('trains')
+/** Fields a staff client may supply when creating a train. */
+export type NewTrain = Pick<
+  Train,
+  | "name"
+  | "number"
+  | "origin"
+  | "destination"
+  | "departureTime"
+  | "arrivalTime"
+  | "fare"
+>;
+
+export const trainCollection = db.collection<Train>("trains");

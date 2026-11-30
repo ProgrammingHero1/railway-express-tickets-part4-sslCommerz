@@ -1,22 +1,7 @@
-import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 
+import { sendError } from "../../lib/http-error.ts";
 import userService from "./user.service.ts";
-
-function sendError(
-  res: Response,
-  status: number,
-  code: string,
-  message: string
-) {
-  res.status(status).json({
-    error: {
-      code,
-      message,
-      requestId: `req_${randomUUID()}`,
-    },
-  });
-}
 
 const listUsers = async (_req: Request, res: Response) => {
   const users = await userService.listUsers();

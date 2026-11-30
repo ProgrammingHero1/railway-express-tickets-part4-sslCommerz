@@ -1,24 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { fromNodeHeaders } from "better-auth/node";
 import type { NextFunction, Request, Response } from "express";
 
 import { auth } from "../lib/auth.ts";
+import { sendError } from "../lib/http-error.ts";
 import { isRole, type Role } from "../lib/roles.ts";
-
-function sendError(
-  res: Response,
-  status: number,
-  code: string,
-  message: string
-) {
-  res.status(status).json({
-    error: {
-      code,
-      message,
-      requestId: `req_${randomUUID()}`,
-    },
-  });
-}
 
 /**
  * Resolves the Better Auth session from the request cookies and allows the

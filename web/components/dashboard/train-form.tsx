@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { CheckCircle2, RotateCcw } from "lucide-react"
+import { AlertCircle, CheckCircle2, Loader2, RotateCcw } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -99,14 +99,29 @@ function Field({
   )
 }
 
+function saveErrorMessage(status: number, body: unknown) {
+  const error = (body as { error?: { message?: string } } | null)?.error
+
+  if (status === 401) {
+    return "Your session expired. Sign in again, then create the train."
+  }
+  if (status === 403) {
+    return error?.message ?? "You do not have permission to create trains."
+  }
+  return error?.message ?? "The train could not be saved. Please try again."
+}
+
 export function TrainForm() {
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [submitted, setSubmitted] = useState<Draft | null>(null)
+  const [saved, setSaved] = useState<Draft | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
 
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
     setDraft((previous) => ({ ...previous, [key]: value }))
-    setSubmitted(null)
+    setSaved(null)
+    setSaveError(null)
     setErrors((previous) => {
       if (!previous[key]) {
         return previous
@@ -117,36 +132,84 @@ export function TrainForm() {
     })
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (pending) {
+      return
+    }
 
     const nextErrors = validate(draft)
     setErrors(nextErrors)
+    setSaveError(null)
 
     const firstInvalid = (Object.keys(nextErrors) as (keyof Draft)[])[0]
     if (firstInvalid) {
-      setSubmitted(null)
+      setSaved(null)
       event.currentTarget
         .querySelector<HTMLInputElement>(`[name="${firstInvalid}"]`)
         ?.focus()
       return
     }
 
-    // Intentionally no fetch yet: the POST /api/v1/trains call is wired in a
-    // later step. The validated draft is only kept in component state.
-    setSubmitted(draft)
+    const fare = Number(draft.fare)
+    const payload = {
+      name: draft.name.trim(),
+      number: draft.number.trim(),
+      origin: draft.origin.trim(),
+      destination: draft.destination.trim(),
+      departureTime: draft.departureTime,
+      arrivalTime: draft.arrivalTime,
+      fare: { amountMinor: Math.round(fare * 100), currency: "BDT" },
+    }
+
+    setPending(true)
+    try {
+      const response = await fetch("/api/v1/trains", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      })
+      const body = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        setSaveError(saveErrorMessage(response.status, body))
+        return
+      }
+
+      setSaved({
+        ...draft,
+        name: payload.name,
+        number: payload.number,
+        origin: payload.origin,
+        destination: payload.destination,
+      })
+      setDraft(EMPTY_DRAFT)
+      setErrors({})
+    } catch {
+      setSaveError(
+        "Could not reach the API. Check that it is running, then try again."
+      )
+    } finally {
+      setPending(false)
+    }
   }
 
   function handleReset() {
     setDraft(EMPTY_DRAFT)
     setErrors({})
-    setSubmitted(null)
+    setSaved(null)
+    setSaveError(null)
   }
 
-  const fareAmount = Number(draft.fare)
-  const fareMinor = Number.isFinite(fareAmount)
-    ? Math.round(fareAmount * 100)
-    : null
+  const savedFare = saved ? Number(saved.fare) : null
+  const savedFareMinor =
+    savedFare !== null && Number.isFinite(savedFare)
+      ? Math.round(savedFare * 100)
+      : null
 
   return (
     <div className="space-y-6">
@@ -156,7 +219,8 @@ export function TrainForm() {
             <CardTitle>New train</CardTitle>
             <CardDescription>
               Enter the route, schedule, and fare. All times are Bangladesh
-              time (Asia/Dhaka).
+              time (Asia/Dhaka). The train is saved with your account as its
+              creator.
             </CardDescription>
           </CardHeader>
 
@@ -318,19 +382,38 @@ export function TrainForm() {
               type="button"
               variant="ghost"
               onClick={handleReset}
+              disabled={pending}
               className="h-10 px-4"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               Clear form
             </Button>
-            <Button type="submit" className="h-10 bg-blue px-5 text-white">
-              Create train
+            <Button
+              type="submit"
+              disabled={pending}
+              aria-busy={pending}
+              className="h-10 bg-blue px-5 text-white"
+            >
+              {pending ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : null}
+              {pending ? "Saving..." : "Create train"}
             </Button>
           </CardFooter>
         </Card>
       </form>
 
-      {submitted ? (
+      {saveError ? (
+        <div
+          role="alert"
+          className="flex items-start gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+        >
+          <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <p>{saveError}</p>
+        </div>
+      ) : null}
+
+      {saved ? (
         <div
           role="status"
           className="flex items-start gap-3 border border-lime/60 bg-lime/15 p-4 text-sm text-navy"
@@ -341,39 +424,41 @@ export function TrainForm() {
           />
           <div className="space-y-3">
             <div>
-              <p className="font-semibold">Form captured — not saved yet.</p>
+              <p className="font-semibold">Train saved.</p>
               <p className="mt-1 text-navy/70">
-                Nothing was written to the database. This preview shows the
-                values the train API will receive once saving is connected.
+                The train is in the database and owned by your account, so you
+                can edit it later.
               </p>
             </div>
 
             <dl className="grid gap-x-6 gap-y-1.5 text-navy/80 sm:grid-cols-2">
               <div className="flex gap-2">
                 <dt className="font-medium">Name:</dt>
-                <dd>{submitted.name}</dd>
+                <dd>{saved.name}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="font-medium">Number:</dt>
-                <dd>{submitted.number}</dd>
+                <dd>{saved.number}</dd>
               </div>
               <div className="flex gap-2">
                 <dt className="font-medium">Route:</dt>
                 <dd>
-                  {submitted.origin} → {submitted.destination}
+                  {saved.origin} → {saved.destination}
                 </dd>
               </div>
               <div className="flex gap-2">
                 <dt className="font-medium">Time:</dt>
                 <dd>
-                  {submitted.departureTime} – {submitted.arrivalTime} (Asia/Dhaka)
+                  {saved.departureTime} – {saved.arrivalTime} (Asia/Dhaka)
                 </dd>
               </div>
               <div className="flex gap-2">
                 <dt className="font-medium">Fare:</dt>
                 <dd>
-                  BDT {fareAmount.toFixed(2)}
-                  {fareMinor !== null ? ` (${fareMinor} minor units)` : null}
+                  BDT {savedFare?.toFixed(2)}
+                  {savedFareMinor !== null
+                    ? ` (${savedFareMinor} minor units)`
+                    : null}
                 </dd>
               </div>
             </dl>
