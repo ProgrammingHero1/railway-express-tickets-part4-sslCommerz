@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type FormEvent, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
 import { ArrowLeftRight, CalendarDays, Minus, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -50,6 +51,7 @@ export function TrainSearchForm({
   onSearch,
   className,
 }: TrainSearchFormProps) {
+  const router = useRouter()
   const [criteria, setCriteria] = useState<TrainSearchCriteria>(
     DEFAULT_TRAIN_SEARCH
   )
@@ -89,6 +91,7 @@ export function TrainSearchForm({
     setSubmitted(nextCriteria)
     setSubmissionId((current) => current + 1)
     onSearch?.(nextCriteria)
+    router.push("/search")
   }
 
   const route = submitted ?? criteria
