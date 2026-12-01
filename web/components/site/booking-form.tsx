@@ -14,6 +14,7 @@ type BookingFormProps = {
   origin: string
   destination: string
   departureDate: string
+  accountName: string
 }
 
 type CapturedBooking = {
@@ -76,13 +77,15 @@ export function BookingForm({
   origin,
   destination,
   departureDate,
+  accountName,
 }: BookingFormProps) {
   const limit = Math.min(Math.max(maxQuantity ?? MAX_QUANTITY, 1), MAX_QUANTITY)
-  const [quantity, setQuantity] = useState(() =>
-    clampQuantity(initialQuantity, limit)
-  )
+  const initialCount = clampQuantity(initialQuantity, limit)
+  const [quantity, setQuantity] = useState(initialCount)
   const [names, setNames] = useState<string[]>(() =>
-    Array.from({ length: clampQuantity(initialQuantity, limit) }, () => "")
+    Array.from({ length: initialCount }, (_, index) =>
+      index === 0 ? accountName.trim() : ""
+    )
   )
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [captured, setCaptured] = useState<CapturedBooking | null>(null)
@@ -267,7 +270,16 @@ export function BookingForm({
                   <Field
                     key={fieldId}
                     id={fieldId}
-                    label={`Passenger ${index + 1}`}
+                    label={
+                      index === 0
+                        ? "Passenger 1 (you)"
+                        : `Passenger ${index + 1}`
+                    }
+                    hint={
+                      index === 0
+                        ? "Pre-filled from your account. Edit it if needed."
+                        : undefined
+                    }
                     error={error}
                   >
                     <input
@@ -275,7 +287,7 @@ export function BookingForm({
                       name="passengerNames"
                       data-field={fieldId}
                       type="text"
-                      autoComplete="off"
+                      autoComplete={index === 0 ? "name" : "off"}
                       maxLength={80}
                       placeholder="Full name"
                       value={name}
@@ -283,7 +295,13 @@ export function BookingForm({
                         changeName(index, event.target.value)
                       }
                       aria-invalid={Boolean(error)}
-                      aria-describedby={error ? `${fieldId}-error` : undefined}
+                      aria-describedby={
+                        error
+                          ? `${fieldId}-error`
+                          : index === 0
+                            ? `${fieldId}-hint`
+                            : undefined
+                      }
                       className={cn(inputClasses, error && inputErrorClasses)}
                     />
                   </Field>

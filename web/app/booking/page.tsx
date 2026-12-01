@@ -86,6 +86,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
               origin={criteria.origin}
               destination={criteria.destination}
               departureDate={criteria.departureDate}
+              accountName={user.name}
             />
           ) : (
             <div
