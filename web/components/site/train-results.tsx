@@ -9,9 +9,10 @@ type TrainResultsProps = {
   searchQuery: string
 }
 
-function bookingHref(trainId: string, searchQuery: string) {
+function bookingHref(trainId: string, searchQuery: string, seatsLeft: number) {
   const params = new URLSearchParams(searchQuery)
   params.set("trainId", trainId)
+  params.set("seatsLeft", String(seatsLeft))
   return `/booking?${params.toString()}`
 }
 
@@ -88,7 +89,7 @@ export function TrainResults({
                     </div>
 
                     <Link
-                      href={bookingHref(train.id, searchQuery)}
+                      href={bookingHref(train.id, searchQuery, seatsLeft)}
                       className="inline-flex h-10 w-full items-center justify-center border border-navy bg-navy px-5 text-sm font-medium text-white transition-colors hover:bg-navy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue sm:w-auto"
                     >
                       Book this train

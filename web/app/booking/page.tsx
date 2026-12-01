@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 
+import { BookingForm } from "@/components/site/booking-form"
 import { Navbar } from "@/components/site/navbar"
 import { readTrainSearchParams, trainSearchQuery } from "@/lib/train-search"
 
@@ -14,9 +15,17 @@ type BookingPageProps = {
 }
 
 export default async function BookingPage({ searchParams }: BookingPageProps) {
-  const searchHref = `/search?${trainSearchQuery(
-    readTrainSearchParams(await searchParams)
-  )}`
+  const params = await searchParams
+  const criteria = readTrainSearchParams(params)
+  const searchHref = `/search?${trainSearchQuery(criteria)}`
+  const first = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] : value
+  const trainId = first(params.trainId) ?? ""
+  const seatsLeft = Number.parseInt(first(params.seatsLeft) ?? "", 10)
+  const maxQuantity =
+    Number.isFinite(seatsLeft) && seatsLeft >= 1
+      ? Math.min(Math.trunc(seatsLeft), 100)
+      : undefined
 
   return (
     <>
@@ -35,9 +44,28 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
             Booking
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-navy/65">
-            Your selected train is ready here. Seat selection and payment come
-            next.
+            Add the ticket quantity and one name per passenger. Details stay on
+            this page for now.
           </p>
+
+          {trainId ? (
+            <BookingForm
+              key={`${trainId}-${maxQuantity ?? "none"}-${criteria.passengers}`}
+              trainId={trainId}
+              initialQuantity={criteria.passengers}
+              maxQuantity={maxQuantity}
+              origin={criteria.origin}
+              destination={criteria.destination}
+              departureDate={criteria.departureDate}
+            />
+          ) : (
+            <div
+              role="alert"
+              className="mt-8 border border-navy/15 bg-white px-5 py-6 text-sm text-navy/70"
+            >
+              Choose a train from search results to open its booking form.
+            </div>
+          )}
         </div>
       </main>
     </>
