@@ -4,8 +4,8 @@ import { Plus } from "lucide-react"
 
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { TrainList } from "@/components/dashboard/train-list"
-import { fetchApi, requireRole } from "@/lib/session"
-import { normalizeTrain, type TrainListItem } from "@/lib/trains"
+import { loadAllTrains } from "@/lib/train-data"
+import { requireRole } from "@/lib/session"
 
 export const metadata: Metadata = {
   title: "Trains",
@@ -14,43 +14,10 @@ export const metadata: Metadata = {
 // New trains must appear here as soon as they are saved.
 export const dynamic = "force-dynamic"
 
-async function loadTrains(): Promise<{
-  trains: TrainListItem[]
-  error: string | null
-}> {
-  try {
-    const response = await fetchApi("/api/v1/trains")
-
-    if (!response.ok) {
-      return {
-        trains: [],
-        error: "Could not load trains from the API. Try refreshing.",
-      }
-    }
-
-    const body = await response.json().catch(() => null)
-    const trains: TrainListItem[] = Array.isArray(body?.data)
-      ? body.data
-          .map(normalizeTrain)
-          .filter((train: TrainListItem | null): train is TrainListItem =>
-            train !== null
-          )
-      : []
-
-    return { trains, error: null }
-  } catch {
-    return {
-      trains: [],
-      error:
-        "Could not reach the API. Check that it is running, then try again.",
-    }
-  }
-}
-
 export default async function TrainsPage() {
   // Staff-only: a passenger typing this URL is sent home by the guard.
   await requireRole(["OPERATOR", "ADMIN"], "/")
-  const { trains, error } = await loadTrains()
+  const { trains, error } = await loadAllTrains()
 
   return (
     <div className="mx-auto max-w-6xl">
