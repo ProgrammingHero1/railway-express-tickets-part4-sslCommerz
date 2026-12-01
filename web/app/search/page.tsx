@@ -19,6 +19,7 @@ type SearchPageProps = {
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const criteria = readTrainSearchParams(await searchParams)
+  const searchQuery = trainSearchQuery(criteria)
   const { trains, error } = await loadTrains(criteria)
 
   return (
@@ -26,12 +27,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <Navbar />
       <main id="main-content" className="min-h-[calc(100vh-4.5rem)] bg-cream">
         <div className="mx-auto max-w-6xl px-5 pt-10 md:px-8 md:pt-14">
-          <TrainSearchForm
-            key={trainSearchQuery(criteria)}
-            initialCriteria={criteria}
-          />
+          <TrainSearchForm key={searchQuery} initialCriteria={criteria} />
 
-          <TrainResults trains={trains} error={error} />
+          <TrainResults
+            trains={trains}
+            error={error}
+            searchQuery={searchQuery}
+          />
         </div>
       </main>
     </>

@@ -1,21 +1,25 @@
-"use client"
-
-import { useState } from "react"
+import Link from "next/link"
 import { AlertCircle, SearchX } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { formatFare, type TrainListItem } from "@/lib/trains"
-import { cn } from "@/lib/utils"
 
 type TrainResultsProps = {
   trains: TrainListItem[]
   error: string | null
+  searchQuery: string
 }
 
-export function TrainResults({ trains, error }: TrainResultsProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selectedTrain = trains.find((train) => train.id === selectedId) ?? null
+function bookingHref(trainId: string, searchQuery: string) {
+  const params = new URLSearchParams(searchQuery)
+  params.set("trainId", trainId)
+  return `/booking?${params.toString()}`
+}
 
+export function TrainResults({
+  trains,
+  error,
+  searchQuery,
+}: TrainResultsProps) {
   return (
     <section aria-labelledby="train-results-heading" className="mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-navy/15 pb-3">
@@ -59,81 +63,63 @@ export function TrainResults({ trains, error }: TrainResultsProps) {
 
       {!error && trains.length > 0 ? (
         <>
-          <ul className="mt-4 divide-y divide-navy/10 border border-navy/10 bg-white">
+          <ul className="mt-4 grid gap-4">
             {trains.map((train) => {
-              const selected = train.id === selectedId
               const seatsLeft = Math.max(
                 0,
                 train.capacity - train.confirmedCount
               )
 
               return (
-                <li key={train.id}>
-                  <label className="block cursor-pointer">
-                    <input
-                      type="radio"
-                      name="selected-train"
-                      value={train.id}
-                      checked={selected}
-                      onChange={() => setSelectedId(train.id)}
-                      aria-label={`Select ${train.name}`}
-                      className="peer sr-only"
-                    />
-                    <div
-                      className={cn(
-                        "grid gap-4 px-5 py-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center",
-                        selected ? "bg-cloud" : "bg-white hover:bg-cream/60"
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "grid size-5 place-items-center rounded-full border-2",
-                          selected ? "border-navy" : "border-navy/30"
-                        )}
-                      >
-                        {selected ? (
-                          <span className="size-2 rounded-full bg-blue" />
-                        ) : null}
+                <li key={train.id} className="border border-navy/15 bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-navy/10 bg-cloud/50 px-5 py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid size-10 shrink-0 place-items-center bg-navy px-1 text-center font-heading text-[0.65rem] font-semibold tracking-wide text-white">
+                        {train.number}
                       </span>
-
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-heading text-base font-semibold text-navy">
-                            {train.name}
-                          </p>
-                          <Badge
-                            variant="outline"
-                            className="border-navy/20 bg-white px-1.5 text-[0.65rem] tracking-[0.1em] text-navy/70 uppercase"
-                          >
-                            {train.number}
-                          </Badge>
-                        </div>
-                        <p className="mt-1 truncate text-sm text-navy/70">
-                          {train.origin} → {train.destination}
+                        <p className="truncate font-heading text-base font-semibold text-navy">
+                          {train.name}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-navy/65">
+                          {train.origin} to {train.destination}
                         </p>
                       </div>
-
-                      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 sm:justify-end">
-                        <div className="sm:text-right">
-                          <p className="font-heading text-lg font-semibold text-navy">
-                            {train.departureTime}–{train.arrivalTime}
-                          </p>
-                          <p className="text-xs text-navy/60">
-                            {train.timezone}
-                          </p>
-                        </div>
-                        <div className="sm:text-right">
-                          <p className="font-heading text-lg font-semibold text-navy">
-                            {formatFare(train.fareMinor, train.currency)}
-                          </p>
-                          <p className="text-xs text-navy/60">
-                            {seatsLeft} seats left
-                          </p>
-                        </div>
-                      </div>
                     </div>
-                  </label>
+
+                    <Link
+                      href={bookingHref(train.id, searchQuery)}
+                      className="inline-flex h-10 w-full items-center justify-center border border-navy bg-navy px-5 text-sm font-medium text-white transition-colors hover:bg-navy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue sm:w-auto"
+                    >
+                      Book this train
+                      <span className="sr-only"> {train.name}</span>
+                    </Link>
+                  </div>
+
+                  <div className="grid gap-px bg-navy/10 sm:grid-cols-3">
+                    <div className="bg-white px-5 py-4">
+                      <p className="text-xs text-navy/60">Schedule</p>
+                      <p className="mt-1 font-heading text-xl font-semibold text-navy">
+                        {train.departureTime}–{train.arrivalTime}
+                      </p>
+                      <p className="mt-0.5 text-xs text-navy/60">
+                        {train.timezone}
+                      </p>
+                    </div>
+                    <div className="bg-white px-5 py-4">
+                      <p className="text-xs text-navy/60">Fare</p>
+                      <p className="mt-1 font-heading text-xl font-semibold text-navy">
+                        {formatFare(train.fareMinor, train.currency)}
+                      </p>
+                    </div>
+                    <div className="bg-white px-5 py-4">
+                      <p className="text-xs text-navy/60">Seats left</p>
+                      <p className="mt-1 font-heading text-xl font-semibold text-navy">
+                        {seatsLeft}
+                      </p>
+                      <p className="mt-0.5 text-xs text-navy/60">Advisory</p>
+                    </div>
+                  </div>
                 </li>
               )
             })}
@@ -143,20 +129,6 @@ export function TrainResults({ trains, error }: TrainResultsProps) {
             Seat counts are advisory until a booking is confirmed.
           </p>
         </>
-      ) : null}
-
-      {selectedTrain ? (
-        <p
-          role="status"
-          className="mt-4 border-l-2 border-lime bg-white px-4 py-3 text-sm text-navy"
-        >
-          Selected{" "}
-          <span className="font-semibold">
-            {selectedTrain.name} ({selectedTrain.number})
-          </span>{" "}
-          from {selectedTrain.origin} to {selectedTrain.destination}, leaving at{" "}
-          {selectedTrain.departureTime}.
-        </p>
       ) : null}
     </section>
   )
