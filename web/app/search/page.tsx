@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
-import { TrainFront } from "lucide-react"
 
 import { Navbar } from "@/components/site/navbar"
+import { TrainResults } from "@/components/site/train-results"
 import { TrainSearchForm } from "@/components/site/train-search-form"
 import { loadTrains } from "@/lib/train-data"
 import { readTrainSearchParams, trainSearchQuery } from "@/lib/train-search"
@@ -31,29 +31,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             initialCriteria={criteria}
           />
 
-          <div
-            aria-live="polite"
-            className="mt-6 border border-navy/10 bg-white p-5"
-          >
-            {error ? (
-              <p role="alert" className="text-sm text-red-700">
-                Could not load trains right now.
-              </p>
-            ) : (
-              <p className="flex items-center gap-3 text-sm text-navy/70">
-                <TrainFront
-                  className="size-5 shrink-0 text-navy"
-                  aria-hidden="true"
-                />
-                <span>
-                  <span className="font-heading text-2xl font-semibold text-navy">
-                    {trains.length}
-                  </span>{" "}
-                  train{trains.length === 1 ? "" : "s"} available
-                </span>
-              </p>
-            )}
-          </div>
+          <TrainResults trains={trains} error={error} />
         </div>
       </main>
     </>
