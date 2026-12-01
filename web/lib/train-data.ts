@@ -6,20 +6,24 @@ type TrainFilter = Pick<TrainSearchCriteria, "origin" | "destination">
 
 /**
  * Loads trains from the public list endpoint. Without a filter it returns the
- * whole catalog; with one, the API matches the submitted route.
+ * whole catalog; with one, the API matches only the station names provided.
  */
 export async function loadTrains(filter?: TrainFilter): Promise<{
   trains: TrainListItem[]
   error: string | null
 }> {
   try {
-    const query = filter
-      ? `?${new URLSearchParams({
-          origin: filter.origin,
-          destination: filter.destination,
-        })}`
-      : ""
-    const response = await fetchApi(`/api/v1/trains${query}`)
+    const params = new URLSearchParams()
+    const origin = filter?.origin.trim() ?? ""
+    const destination = filter?.destination.trim() ?? ""
+    if (origin) {
+      params.set("origin", origin)
+    }
+    if (destination) {
+      params.set("destination", destination)
+    }
+    const query = params.toString()
+    const response = await fetchApi(`/api/v1/trains${query ? `?${query}` : ""}`)
 
     if (!response.ok) {
       return {

@@ -84,29 +84,32 @@ const queryText = (value: unknown) =>
     : null;
 
 const getAllTrains = async (req: Request, res: Response) => {
-  const hasOrigin = Object.prototype.hasOwnProperty.call(req.query, "origin");
-  const hasDestination = Object.prototype.hasOwnProperty.call(
-    req.query,
-    "destination"
-  );
-  const origin = queryText(req.query.origin);
-  const destination = queryText(req.query.destination);
+  const originValue = req.query.origin;
+  const destinationValue = req.query.destination;
 
   if (
-    hasOrigin !== hasDestination ||
-    (hasOrigin && (!origin || !destination))
+    (originValue !== undefined && typeof originValue !== "string") ||
+    (destinationValue !== undefined && typeof destinationValue !== "string")
   ) {
     sendError(
       res,
       400,
       "VALIDATION_ERROR",
-      "origin and destination must both be non-empty strings."
+      "origin and destination must be strings."
     );
     return;
   }
 
+  const origin = queryText(originValue);
+  const destination = queryText(destinationValue);
+
   const trains = await trainService.loadTrains(
-    origin && destination ? { origin, destination } : undefined
+    origin || destination
+      ? {
+          ...(origin ? { origin } : {}),
+          ...(destination ? { destination } : {}),
+        }
+      : undefined
   );
   res.send({ data: trains });
 };

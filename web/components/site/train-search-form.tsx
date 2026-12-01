@@ -126,7 +126,6 @@ export function TrainSearchForm({
               id="origin"
               name="origin"
               type="text"
-              required
               autoComplete="off"
               placeholder="Where from?"
               value={criteria.origin}
@@ -151,7 +150,6 @@ export function TrainSearchForm({
               id="destination"
               name="destination"
               type="text"
-              required
               autoComplete="off"
               placeholder="Where to?"
               value={criteria.destination}

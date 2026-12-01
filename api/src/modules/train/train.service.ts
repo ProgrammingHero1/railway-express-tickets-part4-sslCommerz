@@ -3,8 +3,8 @@ import { ObjectId, type Filter } from "mongodb";
 import { trainCollection, type NewTrain, type Train } from "./train.model.ts";
 
 export type TrainFilter = {
-  origin: string;
-  destination: string;
+  origin?: string;
+  destination?: string;
 };
 
 const escapeRegex = (value: string) =>
@@ -15,11 +15,13 @@ const loadTrains = async (filter?: TrainFilter): Promise<Train[]> => {
 
   // Basic route search: case-insensitive partial station names. Dated-service
   // matching stays deferred under DAMB-001.
-  if (filter) {
+  if (filter?.origin) {
     query.origin = {
       $regex: escapeRegex(filter.origin),
       $options: "i",
     };
+  }
+  if (filter?.destination) {
     query.destination = {
       $regex: escapeRegex(filter.destination),
       $options: "i",

@@ -22,7 +22,7 @@ export function trainSearchQuery(criteria: TrainSearchCriteria) {
   }).toString()
 }
 
-/** Reads /search criteria from URL search params, falling back to defaults. */
+/** Reads /search criteria from URL search params; missing stations stay empty. */
 export function readTrainSearchParams(
   params: Record<string, string | string[] | undefined>
 ): TrainSearchCriteria {
@@ -31,9 +31,8 @@ export function readTrainSearchParams(
   const passengers = Number.parseInt(first(params.passengers) ?? "", 10)
 
   return {
-    origin: first(params.origin)?.trim() || DEFAULT_TRAIN_SEARCH.origin,
-    destination:
-      first(params.destination)?.trim() || DEFAULT_TRAIN_SEARCH.destination,
+    origin: first(params.origin)?.trim() ?? "",
+    destination: first(params.destination)?.trim() ?? "",
     departureDate:
       first(params.departureDate) ?? DEFAULT_TRAIN_SEARCH.departureDate,
     passengers:
