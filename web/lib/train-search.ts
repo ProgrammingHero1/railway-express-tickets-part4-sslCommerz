@@ -12,6 +12,37 @@ export const DEFAULT_TRAIN_SEARCH: TrainSearchCriteria = {
   passengers: 1,
 }
 
+/** Builds the /search query string that carries criteria between pages. */
+export function trainSearchQuery(criteria: TrainSearchCriteria) {
+  return new URLSearchParams({
+    origin: criteria.origin,
+    destination: criteria.destination,
+    departureDate: criteria.departureDate,
+    passengers: String(criteria.passengers),
+  }).toString()
+}
+
+/** Reads /search criteria from URL search params, falling back to defaults. */
+export function readTrainSearchParams(
+  params: Record<string, string | string[] | undefined>
+): TrainSearchCriteria {
+  const first = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] : value
+  const passengers = Number.parseInt(first(params.passengers) ?? "", 10)
+
+  return {
+    origin: first(params.origin)?.trim() || DEFAULT_TRAIN_SEARCH.origin,
+    destination:
+      first(params.destination)?.trim() || DEFAULT_TRAIN_SEARCH.destination,
+    departureDate:
+      first(params.departureDate) ?? DEFAULT_TRAIN_SEARCH.departureDate,
+    passengers:
+      Number.isFinite(passengers) && passengers >= 1
+        ? Math.trunc(passengers)
+        : DEFAULT_TRAIN_SEARCH.passengers,
+  }
+}
+
 const MONTHS = [
   "Jan",
   "Feb",

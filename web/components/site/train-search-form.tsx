@@ -7,6 +7,7 @@ import { ArrowLeftRight, CalendarDays, Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DEFAULT_TRAIN_SEARCH,
+  trainSearchQuery,
   type TrainSearchCriteria,
 } from "@/lib/train-search"
 import { cn } from "@/lib/utils"
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils"
 import { RouteLine } from "./route-line"
 
 type TrainSearchFormProps = {
+  initialCriteria?: TrainSearchCriteria
   onSearch?: (criteria: TrainSearchCriteria) => void
   className?: string
 }
@@ -48,13 +50,12 @@ function Field({
 }
 
 export function TrainSearchForm({
+  initialCriteria = DEFAULT_TRAIN_SEARCH,
   onSearch,
   className,
 }: TrainSearchFormProps) {
   const router = useRouter()
-  const [criteria, setCriteria] = useState<TrainSearchCriteria>(
-    DEFAULT_TRAIN_SEARCH
-  )
+  const [criteria, setCriteria] = useState<TrainSearchCriteria>(initialCriteria)
   const [submitted, setSubmitted] = useState<TrainSearchCriteria | null>(null)
   const [submissionId, setSubmissionId] = useState(0)
 
@@ -91,7 +92,7 @@ export function TrainSearchForm({
     setSubmitted(nextCriteria)
     setSubmissionId((current) => current + 1)
     onSearch?.(nextCriteria)
-    router.push("/search")
+    router.push(`/search?${trainSearchQuery(nextCriteria)}`)
   }
 
   const route = submitted ?? criteria
