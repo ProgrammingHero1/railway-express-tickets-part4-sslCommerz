@@ -18,6 +18,7 @@ import {
   authInputClasses,
   authInputErrorClasses,
 } from "@/components/auth/field"
+import { authPathWithReturn } from "@/lib/auth-redirect"
 import { authClient } from "@/lib/auth-client"
 import { isStaffRole } from "@/lib/users"
 import { cn } from "@/lib/utils"
@@ -52,7 +53,7 @@ function signInErrorMessage(error: {
   return error.message ?? "We could not sign you in. Please try again."
 }
 
-export function SignInForm() {
+export function SignInForm({ returnTo = "/" }: { returnTo?: string }) {
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -96,10 +97,10 @@ export function SignInForm() {
         return
       }
 
-      // UC-002: staff continue into the staff console; passengers stay in the
-      // public booking flow until their own area exists.
+      // UC-002: staff continue into the staff console; passengers resume the
+      // booking flow that sent them here.
       const role = (data?.user as { role?: unknown } | undefined)?.role
-      router.replace(isStaffRole(role) ? "/dashboard" : "/")
+      router.replace(isStaffRole(role) ? "/dashboard" : returnTo)
       router.refresh()
     } catch {
       setFormError("We could not sign you in right now. Please try again.")
@@ -134,7 +135,10 @@ export function SignInForm() {
             role="alert"
             className="flex gap-3 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
-            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
             <p>{formError}</p>
           </div>
         ) : null}
@@ -210,7 +214,7 @@ export function SignInForm() {
       <p className="mt-6 border-t border-navy/10 pt-5 text-center text-sm text-navy/65">
         New to Railway Express?{" "}
         <Link
-          href="/sign-up"
+          href={authPathWithReturn("/sign-up", returnTo)}
           className="font-semibold text-blue underline-offset-4 hover:underline focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
         >
           Create a passenger account
@@ -218,7 +222,10 @@ export function SignInForm() {
       </p>
 
       <div className="mt-5 flex items-start gap-2.5 text-xs leading-5 text-navy/65">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden="true" />
+        <ShieldCheck
+          className="mt-0.5 size-4 shrink-0 text-blue"
+          aria-hidden="true"
+        />
         <p>
           Passengers and staff use this same form. What you can open after
           signing in follows the role on your account.

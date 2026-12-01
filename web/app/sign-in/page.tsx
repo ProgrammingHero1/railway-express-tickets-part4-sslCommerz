@@ -3,6 +3,7 @@ import { Check } from "lucide-react"
 
 import { AuthShell } from "@/components/auth/auth-shell"
 import { SignInForm } from "@/components/auth/sign-in-form"
+import { safeReturnPath } from "@/lib/auth-redirect"
 
 export const metadata: Metadata = {
   title: "Sign in — Railway Express",
@@ -53,15 +54,26 @@ function SignInAside() {
   )
 }
 
-export default function SignInPage() {
+type SignInPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function SignInPage({ searchParams }: SignInPageProps) {
+  const returnTo = safeReturnPath((await searchParams).redirect)
+  const returningToBooking = returnTo.startsWith("/booking")
+
   return (
     <AuthShell
       title="Your seat is waiting."
       description="Sign in to pick up where you left off, book seats, and keep every journey in one place."
       aside={<SignInAside />}
-      note="One sign-in for passengers and staff. What opens after sign-in follows the role stored on your account."
+      note={
+        returningToBooking
+          ? "After sign-in you'll return to your selected train with the same search."
+          : "One sign-in for passengers and staff. What opens after sign-in follows the role stored on your account."
+      }
     >
-      <SignInForm />
+      <SignInForm returnTo={returnTo} />
     </AuthShell>
   )
 }

@@ -1,9 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 
 import { BookingForm } from "@/components/site/booking-form"
 import { Navbar } from "@/components/site/navbar"
+import { authPathWithReturn } from "@/lib/auth-redirect"
+import { getServerSession } from "@/lib/session"
 import { readTrainSearchParams, trainSearchQuery } from "@/lib/train-search"
 
 export const metadata: Metadata = {
@@ -14,8 +17,34 @@ type BookingPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
+function bookingHrefFromParams(
+  params: Record<string, string | string[] | undefined>
+) {
+  const query = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(params)) {
+    const first = Array.isArray(value) ? value[0] : value
+    if (first !== undefined) {
+      query.set(key, first)
+    }
+  }
+
+  const search = query.toString()
+  return search ? `/booking?${search}` : "/booking"
+}
+
 export default async function BookingPage({ searchParams }: BookingPageProps) {
   const params = await searchParams
+  const user = await getServerSession()
+
+  if (!user) {
+    redirect(authPathWithReturn("/sign-in", bookingHrefFromParams(params)))
+  }
+
+  if (user.role !== "PASSENGER") {
+    redirect("/")
+  }
+
   const criteria = readTrainSearchParams(params)
   const searchHref = `/search?${trainSearchQuery(criteria)}`
   const first = (value: string | string[] | undefined) =>

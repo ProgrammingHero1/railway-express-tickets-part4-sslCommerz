@@ -2,14 +2,8 @@
 
 import { useState, type FormEvent } from "react"
 import Link from "next/link"
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Loader2,
-} from "lucide-react"
+import { useRouter } from "next/navigation"
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +11,7 @@ import {
   authInputClasses,
   authInputErrorClasses,
 } from "@/components/auth/field"
+import { authPathWithReturn } from "@/lib/auth-redirect"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
@@ -40,12 +35,12 @@ function signUpErrorMessage(code: string | undefined, fallback: string) {
   }
 }
 
-export function SignUpForm() {
+export function SignUpForm({ returnTo = "/" }: { returnTo?: string }) {
+  const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-  const [createdEmail, setCreatedEmail] = useState<string | null>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -94,14 +89,15 @@ export function SignUpForm() {
         setFormError(
           signUpErrorMessage(
             error.code,
-            error.message ?? "We could not create your account. Please try again."
+            error.message ??
+              "We could not create your account. Please try again."
           )
         )
         return
       }
 
-      form.reset()
-      setCreatedEmail(email)
+      router.replace(returnTo)
+      router.refresh()
     } catch {
       setFormError(
         "We could not create your account right now. Please try again."
@@ -109,40 +105,6 @@ export function SignUpForm() {
     } finally {
       setPending(false)
     }
-  }
-
-  if (createdEmail) {
-    return (
-      <div>
-        <span className="grid size-12 place-items-center bg-lime text-navy">
-          <CheckCircle2 className="size-6" aria-hidden="true" />
-        </span>
-        <h2
-          id="signup-heading"
-          className="mt-6 font-heading text-3xl font-semibold tracking-[-0.03em]"
-        >
-          You are on board.
-        </h2>
-        <p className="mt-3 text-sm leading-6 text-navy/65">
-          Your passenger account is ready for{" "}
-          <span className="font-medium text-navy">{createdEmail}</span>. You can
-          book seats whenever you find the right train.
-        </p>
-
-        <div className="mt-8 border-t border-navy/10 pt-6">
-          <Link
-            href="/"
-            className="flex h-12 w-full items-center justify-center gap-2 bg-blue px-6 text-sm font-semibold text-white transition-colors hover:bg-blue/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
-          >
-            Start exploring trains
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-          <p className="mt-4 text-center text-xs text-navy/65">
-            Your account stays signed in on this device.
-          </p>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -164,7 +126,10 @@ export function SignUpForm() {
             role="alert"
             className="flex gap-3 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
-            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <AlertCircle
+              className="mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
             <p>{formError}</p>
           </div>
         ) : null}
@@ -291,7 +256,7 @@ export function SignUpForm() {
       <p className="mt-6 border-t border-navy/10 pt-5 text-center text-sm text-navy/65">
         Already have an account?{" "}
         <Link
-          href="/sign-in"
+          href={authPathWithReturn("/sign-in", returnTo)}
           className="font-semibold text-blue underline-offset-4 hover:underline focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
         >
           Sign in
