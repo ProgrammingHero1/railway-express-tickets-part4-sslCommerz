@@ -3,7 +3,7 @@ import { TrainFront } from "lucide-react"
 
 import { Navbar } from "@/components/site/navbar"
 import { TrainSearchForm } from "@/components/site/train-search-form"
-import { loadAllTrains } from "@/lib/train-data"
+import { loadTrains } from "@/lib/train-data"
 import { readTrainSearchParams, trainSearchQuery } from "@/lib/train-search"
 
 export const metadata: Metadata = {
@@ -19,7 +19,7 @@ type SearchPageProps = {
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const criteria = readTrainSearchParams(await searchParams)
-  const { trains, error } = await loadAllTrains()
+  const { trains, error } = await loadTrains(criteria)
 
   return (
     <>

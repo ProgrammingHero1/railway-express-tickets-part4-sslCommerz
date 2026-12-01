@@ -1,16 +1,25 @@
 import { fetchApi } from "@/lib/session"
+import type { TrainSearchCriteria } from "@/lib/train-search"
 import { normalizeTrain, type TrainListItem } from "@/lib/trains"
 
+type TrainFilter = Pick<TrainSearchCriteria, "origin" | "destination">
+
 /**
- * Loads every train from the public list endpoint. No search filters are
- * applied — callers decide how to use the results.
+ * Loads trains from the public list endpoint. Without a filter it returns the
+ * whole catalog; with one, the API matches the submitted route.
  */
-export async function loadAllTrains(): Promise<{
+export async function loadTrains(filter?: TrainFilter): Promise<{
   trains: TrainListItem[]
   error: string | null
 }> {
   try {
-    const response = await fetchApi("/api/v1/trains")
+    const query = filter
+      ? `?${new URLSearchParams({
+          origin: filter.origin,
+          destination: filter.destination,
+        })}`
+      : ""
+    const response = await fetchApi(`/api/v1/trains${query}`)
 
     if (!response.ok) {
       return {

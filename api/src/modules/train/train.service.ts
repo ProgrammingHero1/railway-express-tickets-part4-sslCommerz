@@ -1,11 +1,34 @@
-import { ObjectId } from "mongodb";
+import { ObjectId, type Filter } from "mongodb";
 
 import { trainCollection, type NewTrain, type Train } from "./train.model.ts";
 
-const loadAllTrains = async (): Promise<Train[]> => {
+export type TrainFilter = {
+  origin: string;
+  destination: string;
+};
+
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const loadTrains = async (filter?: TrainFilter): Promise<Train[]> => {
+  const query: Filter<Train> = {};
+
+  // Basic route search: case-insensitive partial station names. Dated-service
+  // matching stays deferred under DAMB-001.
+  if (filter) {
+    query.origin = {
+      $regex: escapeRegex(filter.origin),
+      $options: "i",
+    };
+    query.destination = {
+      $regex: escapeRegex(filter.destination),
+      $options: "i",
+    };
+  }
+
   // `createdBy` is internal ownership metadata and is not part of the public
   // train search response.
-  return trainCollection.find({}, { projection: { createdBy: 0 } }).toArray();
+  return trainCollection.find(query, { projection: { createdBy: 0 } }).toArray();
 };
 
 const createTrain = async (
@@ -29,6 +52,6 @@ const createTrain = async (
 };
 
 export default {
-  loadAllTrains,
+  loadTrains,
   createTrain,
 };

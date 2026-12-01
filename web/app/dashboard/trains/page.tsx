@@ -4,7 +4,7 @@ import { Plus } from "lucide-react"
 
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { TrainList } from "@/components/dashboard/train-list"
-import { loadAllTrains } from "@/lib/train-data"
+import { loadTrains } from "@/lib/train-data"
 import { requireRole } from "@/lib/session"
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic"
 export default async function TrainsPage() {
   // Staff-only: a passenger typing this URL is sent home by the guard.
   await requireRole(["OPERATOR", "ADMIN"], "/")
-  const { trains, error } = await loadAllTrains()
+  const { trains, error } = await loadTrains()
 
   return (
     <div className="mx-auto max-w-6xl">

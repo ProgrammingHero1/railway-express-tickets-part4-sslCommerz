@@ -78,8 +78,36 @@ function validateTrain(body: Record<string, unknown>): ValidationResult {
   };
 }
 
-const getAllTrains = async (_req: Request, res: Response) => {
-  const trains = await trainService.loadAllTrains();
+const queryText = (value: unknown) =>
+  typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : null;
+
+const getAllTrains = async (req: Request, res: Response) => {
+  const hasOrigin = Object.prototype.hasOwnProperty.call(req.query, "origin");
+  const hasDestination = Object.prototype.hasOwnProperty.call(
+    req.query,
+    "destination"
+  );
+  const origin = queryText(req.query.origin);
+  const destination = queryText(req.query.destination);
+
+  if (
+    hasOrigin !== hasDestination ||
+    (hasOrigin && (!origin || !destination))
+  ) {
+    sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "origin and destination must both be non-empty strings."
+    );
+    return;
+  }
+
+  const trains = await trainService.loadTrains(
+    origin && destination ? { origin, destination } : undefined
+  );
   res.send({ data: trains });
 };
 
