@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import paymentController from "./payment.controller.ts";
@@ -12,9 +11,15 @@ export const paymentRouter = Router();
 paymentRouter.get('/', paymentController.getAllPayments)
 
 const getSSLCz = () => {
+    const storeId = process.env.SSLCOMMERZ_STORE_ID;
+    const storePassword = process.env.SSLCOMMERZ_STORE_PASS;
+    if (!storeId || !storePassword) {
+        throw new Error('SSLCommerz credentials are not configured');
+    }
+
     const sslcz = new SSLCommerzPayment(
-        process.env.SSLCOMMERZ_STORE_ID,
-        process.env.SSLCOMMERZ_STORE_PASS,
+        storeId,
+        storePassword,
         process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true');
 
     return sslcz;
@@ -46,10 +51,10 @@ paymentRouter.post('/init', async (req, res) => {
     const data = {
         total_amount: totalAmount,
         currency: 'BDT',
-        tran_id: `txn_${randomUUID()}`, // unique for each api call
+        tran_id: booking.providerTransactionId, // correlates the callback to this booking
         success_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/success`,
         fail_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
-        cancel_url: 'http://localhost:3000/cancel',
+        cancel_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
         ipn_url: 'http://localhost:3000/ipn',
         shipping_method: 'Courier',
         product_name: 'Computer.',
@@ -88,23 +93,7 @@ paymentRouter.post('/init', async (req, res) => {
 
 })
 
-// 
-
-paymentRouter.post('/success', async(req, res) => {
-    // console.log('success on server body', req.body);
-    const { tran_id, val_id } = req.body;
-
-    const validationData = {
-        val_id
-    }
-
-    const validationRes = await getSSLCz().validate(validationData);
-
-    console.log('after validation', validationRes)
-
-    if(validationRes.status === 'VALID' || validationRes.status === 'VALIDATED'){
-        // payment status update
-    }
-
-    res.redirect(`${process.env.CLIENT_HOST_URL}/payment/success`)
-})
+// Provider notifications. The success handler verifies the payment and runs
+// the approved payment-success transaction before redirecting to the client.
+paymentRouter.post('/success', paymentController.completePayment);
+paymentRouter.post('/failure', paymentController.failPayment);
