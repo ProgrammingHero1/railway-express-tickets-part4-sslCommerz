@@ -8,6 +8,9 @@ const app: Express = express();
 // Better Auth must be mounted before body parsers consume the request stream.
 app.all('/api/auth/{*any}', toNodeHandler(auth));
 
+// Parse URL-encoded bodies (e.g., HTML form submissions)
+app.use(express.urlencoded({ extended: true }));
+
 app.use(express.json());
 
 app.use('/api/v1', router);

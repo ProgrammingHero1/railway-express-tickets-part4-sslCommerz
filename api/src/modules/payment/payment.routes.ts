@@ -11,7 +11,16 @@ export const paymentRouter = Router();
 
 paymentRouter.get('/', paymentController.getAllPayments)
 
-paymentRouter.post('/init', async (req, res) =>{
+const getSSLCz = () => {
+    const sslcz = new SSLCommerzPayment(
+        process.env.SSLCOMMERZ_STORE_ID,
+        process.env.SSLCOMMERZ_STORE_PASS,
+        process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true');
+
+    return sslcz;
+}
+
+paymentRouter.post('/init', async (req, res) => {
     console.log('Payment init request body:', req.body);
 
     const bookingId = req.body?.bookingId;
@@ -65,27 +74,37 @@ paymentRouter.post('/init', async (req, res) =>{
         ship_country: 'Bangladesh',
     };
 
-    const sslcz = new SSLCommerzPayment(
-        process.env.SSLCOMMERZ_STORE_ID, 
-        process.env.SSLCOMMERZ_STORE_PASS,
-        process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true');
 
 
-    sslcz.init(data).then(apiResponse => {
+    getSSLCz().init(data).then(apiResponse => {
         // Redirect the user to payment gateway
         let GatewayPageURL = apiResponse.GatewayPageURL
-        res.send({ 
+        res.send({
             success: true,
             url: GatewayPageURL,
         })
         console.log('Redirecting to: ', GatewayPageURL)
     });
-    
+
 })
 
 // 
 
-paymentRouter.post('/success', (req, res) =>{
-    console.log('success on server body', req.body);
+paymentRouter.post('/success', async(req, res) => {
+    // console.log('success on server body', req.body);
+    const { tran_id, val_id } = req.body;
+
+    const validationData = {
+        val_id
+    }
+
+    const validationRes = await getSSLCz().validate(validationData);
+
+    console.log('after validation', validationRes)
+
+    if(validationRes.status === 'VALID' || validationRes.status === 'VALIDATED'){
+        // payment status update
+    }
+
     res.redirect(`${process.env.CLIENT_HOST_URL}/payment/success`)
 })
