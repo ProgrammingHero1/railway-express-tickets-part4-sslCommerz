@@ -38,6 +38,18 @@ export type GetBookingResult =
   | { status: "found"; booking: Booking }
   | { status: "not_found" };
 
+export interface ListBookingsQuery {
+  userId: string;
+  role: Role;
+  page: number;
+  pageSize: number;
+}
+
+export interface ListBookingsResult {
+  bookings: Booking[];
+  totalItems: number;
+}
+
 /**
  * The approved bookings schema has no separate idempotency-key field or
  * collection. Deriving the opaque provider transaction id from the technical
@@ -143,6 +155,27 @@ const createBooking = async (
   }
 };
 
+const listBookings = async (
+  query: ListBookingsQuery
+): Promise<ListBookingsResult> => {
+  const skip = (query.page - 1) * query.pageSize;
+
+  // Passengers are always scoped to their own session user id. Staff see all.
+  if (query.role === "PASSENGER") {
+    const [bookings, totalItems] = await Promise.all([
+      bookingRepository.findByOwner(query.userId, skip, query.pageSize),
+      bookingRepository.countByOwner(query.userId),
+    ]);
+    return { bookings, totalItems };
+  }
+
+  const [bookings, totalItems] = await Promise.all([
+    bookingRepository.findAll(skip, query.pageSize),
+    bookingRepository.countAll(),
+  ]);
+  return { bookings, totalItems };
+};
+
 const getBooking = async (
   bookingId: string,
   viewer: BookingViewer
@@ -167,5 +200,6 @@ const getBooking = async (
 
 export default {
   createBooking,
+  listBookings,
   getBooking,
 };

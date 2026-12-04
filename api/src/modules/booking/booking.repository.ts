@@ -10,6 +10,31 @@ const insert = async (booking: Booking): Promise<Booking> => {
 const findById = (bookingId: ObjectId): Promise<Booking | null> =>
   bookingsCollection.findOne({ _id: bookingId });
 
+const findByOwner = (
+  userId: string,
+  skip: number,
+  limit: number
+): Promise<Booking[]> =>
+  bookingsCollection
+    .find({ userId })
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit)
+    .toArray();
+
+const countByOwner = (userId: string): Promise<number> =>
+  bookingsCollection.countDocuments({ userId });
+
+const findAll = (skip: number, limit: number): Promise<Booking[]> =>
+  bookingsCollection
+    .find({})
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit)
+    .toArray();
+
+const countAll = (): Promise<number> => bookingsCollection.countDocuments({});
+
 const findByProviderTransactionId = (
   providerTransactionId: string
 ): Promise<Booking | null> =>
@@ -28,6 +53,10 @@ const isDuplicateProviderTransactionId = (error: unknown): boolean =>
 export default {
   insert,
   findById,
+  findByOwner,
+  countByOwner,
+  findAll,
+  countAll,
   findByProviderTransactionId,
   isDuplicateProviderTransactionId,
 };

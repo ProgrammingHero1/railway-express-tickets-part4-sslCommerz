@@ -13,6 +13,14 @@ bookingRouter.post(
   bookingController.createBooking
 );
 
+// A Passenger sees only their own bookings; Staff see all bookings. Ownership
+// is scoped by the booking service from the session, never from the query.
+bookingRouter.get(
+  "/",
+  requireRole("PASSENGER", "OPERATOR", "ADMIN"),
+  bookingController.listBookings
+);
+
 // A Passenger may read only their own booking; Staff may read any booking.
 // Ownership is enforced by the booking service, not the route.
 bookingRouter.get(
