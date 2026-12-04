@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import { ArrowRight, CheckCircle2, Minus, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -17,10 +17,10 @@ type BookingFormProps = {
   accountName: string
 }
 
-type CapturedBooking = {
-  trainId: string
+type SavedBooking = {
+  id: string
+  status: string
   quantity: number
-  passengerNames: string[]
 }
 
 const MAX_QUANTITY = 100
@@ -36,6 +36,47 @@ function clampQuantity(value: number, max: number) {
   }
 
   return Math.min(Math.max(Math.trunc(value), 1), max)
+}
+
+function bookingFromResponse(value: unknown): SavedBooking | null {
+  if (typeof value !== "object" || value === null) {
+    return null
+  }
+
+  const booking = (value as { booking?: unknown }).booking
+  if (typeof booking !== "object" || booking === null) {
+    return null
+  }
+
+  const { id, status, quantity } = booking as Record<string, unknown>
+  if (
+    typeof id !== "string" ||
+    id.length === 0 ||
+    typeof status !== "string" ||
+    typeof quantity !== "number" ||
+    !Number.isSafeInteger(quantity) ||
+    quantity < 1
+  ) {
+    return null
+  }
+
+  return { id, status, quantity }
+}
+
+function apiErrorMessage(value: unknown) {
+  if (typeof value !== "object" || value === null) {
+    return null
+  }
+
+  const error = (value as { error?: unknown }).error
+  if (typeof error !== "object" || error === null) {
+    return null
+  }
+
+  const message = (error as { message?: unknown }).message
+  return typeof message === "string" && message.trim().length > 0
+    ? message
+    : null
 }
 
 function Field({
@@ -88,7 +129,10 @@ export function BookingForm({
     )
   )
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [captured, setCaptured] = useState<CapturedBooking | null>(null)
+  const [saved, setSaved] = useState<SavedBooking | null>(null)
+  const [pending, setPending] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const idempotency = useRef<{ fingerprint: string; key: string } | null>(null)
 
   function changeQuantity(next: number) {
     const value = clampQuantity(next, limit)
@@ -106,17 +150,19 @@ export function BookingForm({
       ]
     })
     setFieldErrors({})
-    setCaptured(null)
+    setSaved(null)
+    setSubmitError(null)
   }
 
   function changeName(index: number, value: string) {
     setNames((current) =>
       current.map((name, position) => (position === index ? value : name))
     )
-    setCaptured(null)
+    setSaved(null)
+    setSubmitError(null)
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const passengerNames = names.map((name) => name.trim())
@@ -141,15 +187,60 @@ export function BookingForm({
 
     const firstInvalid = Object.keys(errors)[0]
     if (firstInvalid) {
-      setCaptured(null)
+      setSaved(null)
+      setSubmitError(null)
       event.currentTarget
         .querySelector<HTMLInputElement>(`[data-field="${firstInvalid}"]`)
         ?.focus()
       return
     }
 
-    // Local capture only. Booking submission and payment are wired up later.
-    setCaptured({ trainId, quantity, passengerNames })
+    const payload = { trainId, quantity, passengerNames }
+    const requestBody = JSON.stringify(payload)
+    if (idempotency.current?.fingerprint !== requestBody) {
+      idempotency.current = {
+        fingerprint: requestBody,
+        key: crypto.randomUUID(),
+      }
+    }
+
+    setPending(true)
+    setSubmitError(null)
+    setSaved(null)
+
+    try {
+      const response = await fetch("/api/v1/bookings", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+          "Idempotency-Key": idempotency.current.key,
+        },
+        body: requestBody,
+      })
+      const body = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        setSubmitError(
+          apiErrorMessage(body) ?? "Could not save the booking. Try again."
+        )
+        return
+      }
+
+      const booking = bookingFromResponse(body)
+      if (!booking) {
+        setSubmitError("The API returned an unexpected booking response.")
+        return
+      }
+
+      setSaved(booking)
+    } catch {
+      setSubmitError(
+        "Could not reach the API. Check that it is running, then try again."
+      )
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -164,7 +255,13 @@ export function BookingForm({
         >
           Passenger details
         </h2>
-        <p className="text-xs text-navy/70">Nothing is submitted yet</p>
+        <p className="text-xs text-navy/70">
+          {pending
+            ? "Saving…"
+            : saved
+              ? "Saved as pending payment"
+              : "Not saved yet"}
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="p-5 md:p-7">
@@ -311,7 +408,16 @@ export function BookingForm({
           </div>
         </div>
 
-        {captured ? (
+        {submitError ? (
+          <div
+            role="alert"
+            className="mt-7 border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            {submitError}
+          </div>
+        ) : null}
+
+        {saved ? (
           <div
             role="status"
             aria-live="polite"
@@ -322,24 +428,28 @@ export function BookingForm({
               aria-hidden="true"
             />
             <p>
-              Captured {captured.quantity} passenger name
-              {captured.quantity === 1 ? "" : "s"} locally. No booking was
-              submitted and no seats were held.
+              Booking for {saved.quantity} passenger
+              {saved.quantity === 1 ? "" : "s"} saved. Booking ID:{" "}
+              <span className="font-mono break-all">{saved.id}</span>. Status:
+              pending payment (unpaid). No seats were held.
             </p>
           </div>
         ) : null}
 
         <div className="mt-7 flex flex-col gap-3 border-t border-navy/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-navy/65">
-            This form does not save data yet. Payment comes after booking is
-            connected.
+            Your booking is saved as pending payment. Seat availability is only
+            guaranteed when payment succeeds.
           </p>
           <Button
             type="submit"
-            className="h-12 w-full rounded-[2px] bg-blue px-7 text-sm font-semibold text-white hover:bg-blue/90 focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2 sm:w-auto"
+            disabled={pending}
+            className="h-12 w-full rounded-[2px] bg-blue px-7 text-sm font-semibold text-white hover:bg-blue/90 focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
           >
-            Review booking details
-            <ArrowRight className="size-4" aria-hidden="true" />
+            {pending ? "Saving…" : "Save booking"}
+            {pending ? null : (
+              <ArrowRight className="size-4" aria-hidden="true" />
+            )}
           </Button>
         </div>
       </form>
