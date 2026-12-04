@@ -1,9 +1,15 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowUpRight, ShieldAlert, Ticket, TrainFront, Users } from "lucide-react"
+import {
+  ArrowUpRight,
+  ShieldAlert,
+  Ticket,
+  TrainFront,
+  Users,
+} from "lucide-react"
 
 import { getServerSession } from "@/lib/session"
-import type { Role } from "@/lib/users"
+import { isStaffRole, type Role } from "@/lib/users"
 
 export const metadata: Metadata = {
   title: "Overview",
@@ -17,6 +23,15 @@ const cards: {
   icon: typeof Ticket
   roles: Role[]
 }[] = [
+  {
+    href: "/dashboard/my-bookings",
+    title: "My bookings",
+    description:
+      "Your confirmed tickets and trip details will appear here once booking history is connected.",
+    status: "Page ready",
+    icon: Ticket,
+    roles: ["PASSENGER"],
+  },
   {
     href: "/dashboard/bookings",
     title: "Bookings",
@@ -48,6 +63,7 @@ const cards: {
 
 export default async function DashboardPage() {
   const user = await getServerSession()
+  const isStaff = user ? isStaffRole(user.role) : false
   const visibleCards = cards.filter((card) =>
     user ? card.roles.includes(user.role) : false
   )
@@ -56,14 +72,15 @@ export default async function DashboardPage() {
     <div className="mx-auto max-w-6xl">
       <div className="max-w-2xl">
         <p className="text-xs font-semibold tracking-[0.18em] text-navy/70 uppercase">
-          Staff console
+          {isStaff ? "Staff console" : "Passenger account"}
         </p>
         <h1 className="mt-2 font-heading text-3xl font-semibold tracking-[-0.035em] text-navy md:text-4xl">
           Dashboard
         </h1>
         <p className="mt-3 text-sm leading-6 text-navy/65">
-          Manage the railway from one place. Each area is being filled in one at
-          a time, and you only see the areas your role can open.
+          {isStaff
+            ? "Manage the railway from one place. Each area is being filled in one at a time, and you only see the areas your role can open."
+            : "Your Railway Express account. Open your bookings to review trips on this account."}
         </p>
       </div>
 
@@ -103,11 +120,26 @@ export default async function DashboardPage() {
       <div className="mt-8 flex items-start gap-3 border border-navy/15 bg-cream/60 p-4 text-sm text-navy/80">
         <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div>
-          <p className="font-semibold">Staff access is controlled by role.</p>
-          <p className="mt-1 text-navy/70">
-            Operators can open Bookings and Trains. Users &amp; roles is limited
-            to Admins. Passenger accounts cannot open the staff console.
-          </p>
+          {isStaff ? (
+            <>
+              <p className="font-semibold">
+                Staff access is controlled by role.
+              </p>
+              <p className="mt-1 text-navy/70">
+                Operators can open Bookings and Trains. Users &amp; roles is
+                limited to Admins. Passenger accounts cannot open the staff
+                areas.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">Your bookings are private.</p>
+              <p className="mt-1 text-navy/70">
+                Only bookings owned by your account will appear in your booking
+                history.
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>

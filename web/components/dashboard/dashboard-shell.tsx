@@ -35,7 +35,18 @@ const sections: {
         href: "/dashboard",
         label: "Overview",
         icon: LayoutDashboard,
-        roles: ["OPERATOR", "ADMIN"],
+        roles: ["PASSENGER", "OPERATOR", "ADMIN"],
+      },
+    ],
+  },
+  {
+    label: "Your travel",
+    items: [
+      {
+        href: "/dashboard/my-bookings",
+        label: "My bookings",
+        icon: Ticket,
+        roles: ["PASSENGER"],
       },
     ],
   },
@@ -144,7 +155,7 @@ export function DashboardShell({
           "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-white/10 bg-navy text-white transition-transform duration-200 lg:translate-x-0",
           menuOpen
             ? "visible translate-x-0"
-            : "-translate-x-full invisible lg:visible"
+            : "invisible -translate-x-full lg:visible"
         )}
       >
         <div className="flex h-18 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5">
@@ -153,7 +164,11 @@ export function DashboardShell({
             className="flex min-w-0 items-center gap-3 rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
           >
             <span className="relative grid size-9 shrink-0 place-items-center rounded-[2px] bg-white text-navy">
-              <TrainFront className="size-5" strokeWidth={2} aria-hidden="true" />
+              <TrainFront
+                className="size-5"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
               <span
                 aria-hidden="true"
                 className="absolute -right-1 -bottom-1 size-2 bg-lime"
@@ -164,7 +179,9 @@ export function DashboardShell({
                 Railway Express
               </span>
               <span className="block truncate text-[0.7rem] text-white/65">
-                Staff console
+                {user.role === "PASSENGER"
+                  ? "Passenger account"
+                  : "Staff console"}
               </span>
             </span>
           </Link>
@@ -254,7 +271,11 @@ export function DashboardShell({
             className="flex items-center gap-2.5 rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
           >
             <span className="relative grid size-8 place-items-center rounded-[2px] bg-navy text-white">
-              <TrainFront className="size-4" strokeWidth={2} aria-hidden="true" />
+              <TrainFront
+                className="size-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
               <span
                 aria-hidden="true"
                 className="absolute -right-0.5 -bottom-0.5 size-1.5 bg-lime"

@@ -27,7 +27,9 @@ export function Navbar() {
   const [signingOut, setSigningOut] = useState(false)
   const user = session?.user
   const role = (user as { role?: unknown } | undefined)?.role
-  const canUseDashboard = Boolean(user && isStaffRole(role))
+  const isStaff = isStaffRole(role)
+  const accountHref = isStaff ? "/dashboard" : "/dashboard/my-bookings"
+  const accountLabel = isStaff ? "Dashboard" : "My bookings"
 
   useEffect(() => {
     if (!menuOpen) {
@@ -62,7 +64,10 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-navy text-white">
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-lime/70" />
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-0.5 bg-lime/70"
+      />
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-6 px-5 md:px-8">
         <Link
           href="/"
@@ -87,7 +92,11 @@ export function Navbar() {
 
         <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className={actionLinkClasses}>
+            <Link
+              key={link.href}
+              href={link.href}
+              className={actionLinkClasses}
+            >
               {link.label}
             </Link>
           ))}
@@ -99,12 +108,12 @@ export function Navbar() {
             />
           ) : user ? (
             <div className="flex items-center gap-4 border-l border-white/15 pl-6">
-              {/* UC-002: staff land in the staff console; passengers keep the
-                  public booking flow and never see a dead dashboard link. */}
-              {canUseDashboard ? (
-                <Link href="/dashboard" className={actionLinkClasses}>
+              {/* UC-002/UC-010: staff land in the staff console; passengers
+                  get direct access to their own booking history. */}
+              {user ? (
+                <Link href={accountHref} className={actionLinkClasses}>
                   <LayoutDashboard className="size-4" aria-hidden="true" />
-                  Dashboard
+                  {accountLabel}
                 </Link>
               ) : null}
               <span className="flex items-center gap-2.5">
@@ -135,18 +144,20 @@ export function Navbar() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 md:hidden">
-          {canUseDashboard ? (
+          {user ? (
             <Link
-              href="/dashboard"
+              href={accountHref}
               className="flex items-center gap-2 border border-white/25 px-3 py-2 text-sm font-medium text-white/85 transition-colors hover:border-white/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
             >
               <LayoutDashboard className="size-4" aria-hidden="true" />
-              Dashboard
+              {accountLabel}
             </Link>
           ) : null}
           <button
             type="button"
-            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={
+              menuOpen ? "Close navigation menu" : "Open navigation menu"
+            }
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             onClick={() => setMenuOpen((open) => !open)}

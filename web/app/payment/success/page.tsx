@@ -25,7 +25,7 @@ export default function PaymentSuccessPage() {
               Thank you. Your payment was completed successfully.
             </p>
             <Link
-              href="/dashboard/bookings"
+              href="/dashboard/my-bookings"
               className="mt-6 inline-flex h-10 items-center justify-center rounded-[2px] bg-blue px-5 text-sm font-semibold text-white hover:bg-blue/90"
             >
               View my bookings

@@ -1,12 +1,16 @@
 import type { Metadata } from "next"
 
 import { DashboardComingSoon } from "@/components/dashboard/coming-soon"
+import { requireRole } from "@/lib/session"
 
 export const metadata: Metadata = {
   title: "Bookings",
 }
 
-export default function BookingsPage() {
+export default async function BookingsPage() {
+  // UC-012: staff-only view of every booking. Passengers use /dashboard/my-bookings.
+  await requireRole(["OPERATOR", "ADMIN"], "/dashboard")
+
   return (
     <DashboardComingSoon
       kicker="Operations"

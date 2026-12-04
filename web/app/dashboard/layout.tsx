@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     default: "Dashboard — Railway Express",
     template: "%s — Railway Express",
   },
-  description: "Staff dashboard for Railway Express.",
+  description: "Your Railway Express dashboard.",
 }
 
 export default async function DashboardLayout({
@@ -16,8 +16,9 @@ export default async function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // UC-014: the staff console is for Operator and Admin accounts only.
-  const user = await requireRole(["OPERATOR", "ADMIN"])
+  // UC-014: every signed-in account gets its own dashboard area. Each page
+  // and navigation item enforces the role that may use it.
+  const user = await requireRole(["PASSENGER", "OPERATOR", "ADMIN"])
 
   return <DashboardShell user={user}>{children}</DashboardShell>
 }

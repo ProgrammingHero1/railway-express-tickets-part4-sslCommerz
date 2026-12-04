@@ -55,7 +55,7 @@ paymentRouter.post('/init', async (req, res) => {
         success_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/success`,
         fail_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
         cancel_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
-        ipn_url: 'http://localhost:3000/ipn',
+        ipn_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/ipn`,
         shipping_method: 'Courier',
         product_name: 'Computer.',
         product_category: 'Electronic',
@@ -97,3 +97,5 @@ paymentRouter.post('/init', async (req, res) => {
 // the approved payment-success transaction before redirecting to the client.
 paymentRouter.post('/success', paymentController.completePayment);
 paymentRouter.post('/failure', paymentController.failPayment);
+
+paymentRouter.post('/ipn', paymentController.completePayment)
