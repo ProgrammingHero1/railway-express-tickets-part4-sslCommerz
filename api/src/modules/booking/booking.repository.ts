@@ -1,9 +1,14 @@
+import { ObjectId } from "mongodb";
+
 import { bookingsCollection, type Booking } from "./booking.model.ts";
 
 const insert = async (booking: Booking): Promise<Booking> => {
   await bookingsCollection.insertOne(booking);
   return booking;
 };
+
+const findById = (bookingId: ObjectId): Promise<Booking | null> =>
+  bookingsCollection.findOne({ _id: bookingId });
 
 const findByProviderTransactionId = (
   providerTransactionId: string
@@ -22,6 +27,7 @@ const isDuplicateProviderTransactionId = (error: unknown): boolean =>
 
 export default {
   insert,
+  findById,
   findByProviderTransactionId,
   isDuplicateProviderTransactionId,
 };

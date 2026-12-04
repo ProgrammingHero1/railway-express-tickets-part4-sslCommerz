@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { ObjectId } from "mongodb";
 
+import type { Role } from "../../lib/roles.ts";
 import trainService from "../train/train.service.ts";
 import bookingRepository from "./booking.repository.ts";
 import type { Booking, Ticket } from "./booking.model.ts";
@@ -27,6 +28,15 @@ export type CreateBookingResult =
   | { status: "train_not_found" }
   | { status: "quantity_exceeds_availability"; remainingSeats: number }
   | { status: "idempotency_key_reuse" };
+
+export interface BookingViewer {
+  userId: string;
+  role: Role;
+}
+
+export type GetBookingResult =
+  | { status: "found"; booking: Booking }
+  | { status: "not_found" };
 
 /**
  * The approved bookings schema has no separate idempotency-key field or
@@ -133,6 +143,29 @@ const createBooking = async (
   }
 };
 
+const getBooking = async (
+  bookingId: string,
+  viewer: BookingViewer
+): Promise<GetBookingResult> => {
+  if (!ObjectId.isValid(bookingId)) {
+    return { status: "not_found" };
+  }
+
+  const booking = await bookingRepository.findById(new ObjectId(bookingId));
+  if (!booking) {
+    return { status: "not_found" };
+  }
+
+  // A passenger asking for another passenger's booking gets the same 404 as a
+  // missing record so existence is never exposed (BINV-014).
+  if (viewer.role === "PASSENGER" && booking.userId !== viewer.userId) {
+    return { status: "not_found" };
+  }
+
+  return { status: "found", booking };
+};
+
 export default {
   createBooking,
+  getBooking,
 };

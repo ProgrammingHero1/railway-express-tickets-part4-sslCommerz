@@ -1,8 +1,9 @@
 import type { Request, Response } from "express";
 
 import { sendError } from "../../lib/http-error.ts";
+import { isRole } from "../../lib/roles.ts";
 import bookingService, { isValidIdempotencyKey } from "./booking.service.ts";
-import type { Booking } from "./booking.model.ts";
+import { toPublicBooking } from "./booking.presenter.ts";
 
 const OBJECT_ID_PATTERN = /^[a-fA-F0-9]{24}$/;
 
@@ -88,22 +89,6 @@ function validateBody(body: Record<string, unknown>): ValidationResult {
   };
 }
 
-function toPublicBooking(booking: Booking) {
-  return {
-    id: booking._id.toHexString(),
-    userId: booking.userId,
-    trainId: booking.trainId.toHexString(),
-    status: booking.status,
-    quantity: booking.quantity,
-    tickets: booking.tickets,
-    bookingReference: booking.bookingReference,
-    totalPaid: booking.totalPaid,
-    confirmedAt: booking.confirmedAt?.toISOString() ?? null,
-    createdAt: booking.createdAt.toISOString(),
-    updatedAt: booking.updatedAt.toISOString(),
-  };
-}
-
 const createBooking = async (req: Request, res: Response) => {
   const idempotencyKey = req.get("Idempotency-Key");
   if (!isValidIdempotencyKey(idempotencyKey)) {
@@ -184,6 +169,35 @@ const createBooking = async (req: Request, res: Response) => {
   }
 };
 
+const getBooking = async (req: Request, res: Response) => {
+  const bookingId = req.params.bookingId;
+  if (typeof bookingId !== "string" || !OBJECT_ID_PATTERN.test(bookingId)) {
+    sendError(res, 404, "NOT_FOUND", "Booking not found.");
+    return;
+  }
+
+  const session = res.locals.session as
+    | { user?: { id?: unknown; role?: unknown } }
+    | undefined;
+  const userId =
+    typeof session?.user?.id === "string" ? session.user.id : null;
+  const role = session?.user?.role;
+
+  if (!userId || !isRole(role)) {
+    sendError(res, 401, "UNAUTHENTICATED", "Authentication required.");
+    return;
+  }
+
+  const result = await bookingService.getBooking(bookingId, { userId, role });
+  if (result.status === "not_found") {
+    sendError(res, 404, "NOT_FOUND", "Booking not found.");
+    return;
+  }
+
+  res.json({ booking: toPublicBooking(result.booking) });
+};
+
 export default {
   createBooking,
+  getBooking,
 };

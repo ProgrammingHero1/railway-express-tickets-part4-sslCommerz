@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import { ArrowRight, CheckCircle2, Minus, Plus } from "lucide-react"
 
@@ -120,6 +121,7 @@ export function BookingForm({
   departureDate,
   accountName,
 }: BookingFormProps) {
+  const router = useRouter()
   const limit = Math.min(Math.max(maxQuantity ?? MAX_QUANTITY, 1), MAX_QUANTITY)
   const initialCount = clampQuantity(initialQuantity, limit)
   const [quantity, setQuantity] = useState(initialCount)
@@ -234,6 +236,7 @@ export function BookingForm({
       }
 
       setSaved(booking)
+      router.push(`/payment/${booking.id}`)
     } catch {
       setSubmitError(
         "Could not reach the API. Check that it is running, then try again."

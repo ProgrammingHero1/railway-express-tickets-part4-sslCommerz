@@ -12,3 +12,11 @@ bookingRouter.post(
   requireRole("PASSENGER"),
   bookingController.createBooking
 );
+
+// A Passenger may read only their own booking; Staff may read any booking.
+// Ownership is enforced by the booking service, not the route.
+bookingRouter.get(
+  "/:bookingId",
+  requireRole("PASSENGER", "OPERATOR", "ADMIN"),
+  bookingController.getBooking
+);
