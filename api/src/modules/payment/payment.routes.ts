@@ -1,5 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { ObjectId } from "mongodb";
 import paymentController from "./payment.controller.ts";
+import bookingRepository from "../booking/booking.repository.ts";
+import trainService from "../train/train.service.ts";
 import SSLCommerzPayment from 'sslcommerz-lts';
 import 'dotenv/config';
 
@@ -7,13 +11,33 @@ export const paymentRouter = Router();
 
 paymentRouter.get('/', paymentController.getAllPayments)
 
-paymentRouter.post('/init', (req, res) =>{
+paymentRouter.post('/init', async (req, res) =>{
     console.log('Payment init request body:', req.body);
 
+    const bookingId = req.body?.bookingId;
+    if (typeof bookingId !== 'string' || !ObjectId.isValid(bookingId)) {
+        res.status(400).send({ success: false, message: 'A valid bookingId is required.' });
+        return;
+    }
+
+    const booking = await bookingRepository.findById(new ObjectId(bookingId));
+    if (!booking) {
+        res.status(404).send({ success: false, message: 'Booking not found.' });
+        return;
+    }
+
+    const train = await trainService.loadTrainById(booking.trainId.toHexString());
+    if (!train) {
+        res.status(404).send({ success: false, message: 'Train not found.' });
+        return;
+    }
+
+    const totalAmount = (train.fare.amountMinor * booking.quantity) / 100;
+
     const data = {
-        total_amount: 100,
+        total_amount: totalAmount,
         currency: 'BDT',
-        tran_id: 'REF123', // use unique tran_id for each api call
+        tran_id: `txn_${randomUUID()}`, // unique for each api call
         success_url: 'http://localhost:3000/payment/success',
         fail_url: 'http://localhost:3000/failure',
         cancel_url: 'http://localhost:3000/cancel',
