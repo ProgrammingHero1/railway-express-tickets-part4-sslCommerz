@@ -5,14 +5,26 @@ import { ArrowRight, CreditCard } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
-export function PayNowButton({ disabled = false }: { disabled?: boolean }) {
+export function PayNowButton({
+  bookingId,
+  disabled = false,
+}: {
+  bookingId: string
+  disabled?: boolean
+}) {
   const [message, setMessage] = useState<string | null>(null)
 
   async function handlePay() {
     setMessage(null)
 
     try {
-      const response = await fetch("/api/v1/payments/init")
+      const response = await fetch("/api/v1/payments/init", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ bookingId }),
+      })
       const body = (await response.json().catch(() => null)) as {
         success?: unknown
         url?: unknown

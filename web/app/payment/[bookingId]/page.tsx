@@ -316,7 +316,10 @@ export default async function PaymentPage({ params }: PaymentPageProps) {
               </dl>
 
               {isPending ? (
-                <PayNowButton disabled={totalLabel === null} />
+                <PayNowButton
+                  bookingId={booking.id}
+                  disabled={totalLabel === null}
+                />
               ) : booking.status === "PAID_UNCONFIRMED" &&
                 booking.refundNotice ? (
                 <p

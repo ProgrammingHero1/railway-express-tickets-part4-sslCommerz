@@ -7,7 +7,9 @@ export const paymentRouter = Router();
 
 paymentRouter.get('/', paymentController.getAllPayments)
 
-paymentRouter.get('/init', (req, res) =>{
+paymentRouter.post('/init', (req, res) =>{
+    console.log('Payment init request body:', req.body);
+
     const data = {
         total_amount: 100,
         currency: 'BDT',
