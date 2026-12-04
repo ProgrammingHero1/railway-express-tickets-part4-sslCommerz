@@ -38,8 +38,8 @@ paymentRouter.post('/init', async (req, res) =>{
         total_amount: totalAmount,
         currency: 'BDT',
         tran_id: `txn_${randomUUID()}`, // unique for each api call
-        success_url: 'http://localhost:3000/payment/success',
-        fail_url: 'http://localhost:3000/failure',
+        success_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/success`,
+        fail_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
         cancel_url: 'http://localhost:3000/cancel',
         ipn_url: 'http://localhost:3000/ipn',
         shipping_method: 'Courier',
@@ -81,4 +81,11 @@ paymentRouter.post('/init', async (req, res) =>{
         console.log('Redirecting to: ', GatewayPageURL)
     });
     
+})
+
+// 
+
+paymentRouter.post('/success', (req, res) =>{
+    console.log('success on server body', req.body);
+    res.redirect(`${process.env.CLIENT_HOST_URL}/payment/success`)
 })
