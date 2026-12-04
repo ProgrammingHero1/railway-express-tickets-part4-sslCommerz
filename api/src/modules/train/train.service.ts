@@ -33,6 +33,14 @@ const loadTrains = async (filter?: TrainFilter): Promise<Train[]> => {
   return trainCollection.find(query, { projection: { createdBy: 0 } }).toArray();
 };
 
+const loadTrainById = (trainId: string): Promise<Train | null> => {
+  if (!ObjectId.isValid(trainId)) {
+    return Promise.resolve(null);
+  }
+
+  return trainCollection.findOne({ _id: trainId });
+};
+
 const createTrain = async (
   input: NewTrain,
   createdBy: string
@@ -55,5 +63,6 @@ const createTrain = async (
 
 export default {
   loadTrains,
+  loadTrainById,
   createTrain,
 };

@@ -1,0 +1,27 @@
+import { bookingsCollection, type Booking } from "./booking.model.ts";
+
+const insert = async (booking: Booking): Promise<Booking> => {
+  await bookingsCollection.insertOne(booking);
+  return booking;
+};
+
+const findByProviderTransactionId = (
+  providerTransactionId: string
+): Promise<Booking | null> =>
+  bookingsCollection.findOne({ providerTransactionId });
+
+/**
+ * MongoDB duplicate-key error for the approved unique index on
+ * `bookings.providerTransactionId`.
+ */
+const isDuplicateProviderTransactionId = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  (error as { code?: unknown }).code === 11000;
+
+export default {
+  insert,
+  findByProviderTransactionId,
+  isDuplicateProviderTransactionId,
+};
